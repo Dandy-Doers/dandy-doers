@@ -525,8 +525,9 @@ tr.drop-target td {
 
 .task-actions {
   display: flex;
-  align-items: center;
   gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
 }
 
 .task-actions-cell {
