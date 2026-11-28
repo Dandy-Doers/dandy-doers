@@ -25,6 +25,7 @@ import DeleteList from './DeleteList';
 import Table from './Table';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
+import TagIndicator from './TagIndicator';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -6765,5 +6766,29 @@ describe('switching lists', () => {
     expect(
       await screen.findByRole('cell', { name: 'Do a backfront flip' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('TagIndicator', () => {
+  it('shows the tag count and names in its label', () => {
+    render(<TagIndicator tags={['school', 'urgent', 'lab']} />);
+
+    expect(
+      screen.getByLabelText('3 tags: school, urgent, lab')
+    ).toBeInTheDocument();
+  });
+
+  it('uses singular word for one tag', () => {
+    render(<TagIndicator tags={['school']} />);
+
+    expect(screen.getByLabelText('1 tag: school')).toBeInTheDocument();
+  });
+
+  it('renders nothing when there are no tags', () => {
+    const { container: emptyList } = render(<TagIndicator tags={[]} />);
+    const { container: noField } = render(<TagIndicator />);
+
+    expect(emptyList).toBeEmptyDOMElement();
+    expect(noField).toBeEmptyDOMElement();
   });
 });
