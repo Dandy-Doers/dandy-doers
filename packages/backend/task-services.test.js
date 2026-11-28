@@ -2,12 +2,14 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import mockingoose from 'mockingoose';
 import Task from './task.js';
+import List from './list.js';
 import {
   getTasks,
   findTaskById,
   findTaskByName,
   addTask,
   reorderTasks,
+  moveTasks,
   updateTask,
   updateDeadline,
   deleteTask,
@@ -42,8 +44,25 @@ const sampleTask2 = {
 const sampleArchivedTask = { ...sampleTask, archived: true };
 const sampleDeletedTask = { ...sampleTask, deleted: true };
 
+const destinationListId = '507f191e810c19729de860eb';
+
+const destinationTask = {
+  _id: '507f1f77bcf86cd799439013',
+  name: 'Finish project',
+  listId: destinationListId,
+  archived: false,
+  deleted: false,
+  position: 2,
+};
+
+const destinationList = {
+  _id: destinationListId,
+  name: 'Personal',
+};
+
 afterEach(() => {
   mockingoose.resetAll();
+  jest.restoreAllMocks();
 });
 
 describe('Task timestamps', () => {
@@ -105,6 +124,182 @@ describe('reorderTasks', () => {
     });
   });
 });
+
+
+describe('moveTasks', () => {
+  
+it('moves a task to the destination list and updates task positions', async () => {
+  const remainingTask = {
+    ...sampleTask2,
+    position: 3,
+  };
+
+  const destinationTaskWithPosition = {
+    ...destinationTask,
+    position: 2,
+  };
+
+  const movedTask = {
+    ...sampleTask,
+    listId: destinationListId,
+    position: 3,
+  };
+
+  // Find the task being moved
+  mockingoose(Task).toReturn(sampleTask, 'findOne');
+
+  // Verify that the destination list exists
+  mockingoose(List).toReturn(destinationList, 'findOne');
+
+  // Return the remaining tasks from the original list
+  // and the existing tasks from the destination list
+  mockingoose(Task).toReturn((query) => {
+    const filter = query.getQuery();
+
+    if (String(filter.listId) === listId) {
+      expect(filter._id.$ne.toString()).toBe(taskId);
+      expect(filter.archived).toBe(false);
+      expect(filter.deleted).toBe(false);
+
+      return [remainingTask];
+    }
+
+    if (String(filter.listId) === destinationListId) {
+      expect(filter.archived).toBe(false);
+      expect(filter.deleted).toBe(false);
+
+      return [destinationTaskWithPosition];
+    }
+
+    return [];
+  }, 'find');
+
+  // Check that the original list's task positions are updated
+  const bulkWriteSpy = jest
+    .spyOn(Task, 'bulkWrite')
+    .mockResolvedValue({ acknowledged: true });
+
+  // Mock saving the moved task
+  mockingoose(Task).toReturn(movedTask, 'save');
+
+  const task = await moveTasks(taskId, destinationListId);
+
+  // Check the moved task's list ID and position
+  expect(task.listId.toString()).toBe(destinationListId);
+  expect(task.position).toBe(3);
+  expect(task._id.toString()).toBe(taskId);
+
+  // Check that the remaining original task is moved to position 0
+  expect(bulkWriteSpy).toHaveBeenCalledTimes(1);
+
+  const operations = bulkWriteSpy.mock.calls[0][0];
+
+  expect(operations).toHaveLength(1);
+
+  expect(String(operations[0].updateOne.filter._id))
+    .toBe(taskId2);
+
+  expect(String(operations[0].updateOne.filter.listId))
+    .toBe(listId);
+
+  expect(operations[0].updateOne.update).toEqual({
+    $set: { position: 0 },
+  });
+});
+
+
+  it('returns null when the task does not exist', async () => {
+    mockingoose(Task).toReturn(null, 'findOne');
+
+    const task = await moveTasks(taskId, destinationListId);
+
+    expect(task).toBeNull();
+  });
+
+  it('returns null when the destination list does not exist', async () => {
+    mockingoose(Task).toReturn(sampleTask, 'findOne');
+    mockingoose(List).toReturn(null, 'findOne');
+
+    const task = await moveTasks(taskId, destinationListId);
+
+    expect(task).toBeNull();
+  });
+
+  it('returns the task without moving it when it is already in the destination list', async () => {
+    const currentList = {
+      _id: listId,
+      name: 'Homework',
+    };
+
+    mockingoose(Task).toReturn(sampleTask, 'findOne');
+    mockingoose(List).toReturn(currentList, 'findOne');
+
+    const saveSpy = jest.spyOn(Task.prototype, 'save');
+
+    const task = await moveTasks(taskId, listId);
+
+    expect(task._id.toString()).toBe(taskId);
+    expect(task.listId.toString()).toBe(listId);
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it('appends the task at position 0 when the destination list is empty', async () => {
+    const movedTask = {
+      ...sampleTask,
+      listId: destinationListId,
+      position: 0,
+    };
+
+    mockingoose(Task).toReturn(sampleTask, 'findOne');
+    mockingoose(List).toReturn(destinationList, 'findOne');
+
+    mockingoose(Task).toReturn((query) => {
+      const filter = query.getQuery();
+
+      if (String(filter.listId) === listId) {
+        return [];
+      }
+
+      if (String(filter.listId) === destinationListId) {
+        return [];
+      }
+
+      return [];
+    }, 'find');
+
+    mockingoose(Task).toReturn(movedTask, 'save');
+
+    const task = await moveTasks(taskId, destinationListId);
+
+    expect(task.listId.toString()).toBe(destinationListId);
+    expect(task.position).toBe(0);
+  });
+
+  it('propagates an error when looking up the task fails', async () => {
+    mockingoose(Task).toReturn(
+      new Error('Move task lookup failed'),
+      'findOne'
+    );
+
+    await expect(
+      moveTasks(taskId, destinationListId)
+    ).rejects.toThrow('Move task lookup failed');
+  });
+
+  it('propagates an error when looking up the destination list fails', async () => {
+    mockingoose(Task).toReturn(sampleTask, 'findOne');
+
+    mockingoose(List).toReturn(
+      new Error('Destination list lookup failed'),
+      'findOne'
+    );
+
+    await expect(
+      moveTasks(taskId, destinationListId)
+    ).rejects.toThrow('Destination list lookup failed');
+  });
+});
+
 
 describe('getTasks', () => {
   it('returns all tasks when no name is provided', async () => {

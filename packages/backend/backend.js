@@ -12,6 +12,7 @@ import {
   deleteTask,
   permanentlyDeleteTask,
   reorderTasks,
+  moveTasks,
   archiveTask,
   getArchivedTasks,
   restoreArchivedTask,
@@ -202,6 +203,32 @@ app.put('/lists/:id/reorder-tasks', (req, res) => {
       res.status(500).send('Could not reorder tasks.');
     });
 });
+
+app.put('/lists/:id/move-tasks', (req, res) => {
+  const { taskId } = req.body ?? {};
+  const newListId = req.params.id;
+
+  // Check that taskId was provided
+  if (!taskId) {
+    return res.status(400).send('taskId is required.');
+  }
+
+  // Move the task to the new list
+  moveTasks(taskId, newListId)
+    .then((task) => {
+      if (!task) {
+        return res.status(404).send('Task or destination list not found.');
+      }
+
+      res.status(200).json(task);
+    })
+    .catch((error) => {
+      console.error('Could not move task:', error);
+      res.status(500).send('Could not move task.');
+    });
+});
+
+
 
 app.put('/lists/:id', (req, res) => {
   // updates list name with a given list id and list name

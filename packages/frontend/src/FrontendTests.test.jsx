@@ -3789,9 +3789,10 @@ describe('task request failures', () => {
     );
     render(<MyApp />);
     await waitFor(() => {
-      expect(console.log).toHaveBeenCalledWith(error);
-      expect(console.log).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Unable to retrieve lists: 503' })
+      expect(console.error).toHaveBeenCalledWith('Could not load tasks:', error);
+      expect(console.error).toHaveBeenCalledWith(
+        'Could not load lists:',
+        expect.objectContaining({ message: 'Unable to load lists (503).' })
       );
     });
   });
@@ -5483,19 +5484,27 @@ describe('bulk moving', () => {
       }
 
       if (
-        url === 'http://localhost:8000/tasks/task-1235/move' &&
-        options.method === 'PATCH'
+        url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+        options.method === 'PUT'
       ) {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () =>
-            Promise.resolve({
-              _id: 'task-1235',
-              name: 'Do a frontflip',
-              listId: 'list-456',
-            }),
-        });
+        const { taskId } = JSON.parse(options.body);
+        const taskNames = {
+          'task-123': 'Do a backflip',
+          'task-1235': 'Do a frontflip',
+        };
+
+        if (taskNames[taskId]) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              Promise.resolve({
+                _id: taskId,
+                name: taskNames[taskId],
+                listId: 'list-456',
+              }),
+          });
+        }
       }
 
       return Promise.reject(new Error(`Unexpected fetch URL: ${url}`));
@@ -5588,33 +5597,36 @@ describe('bulk moving', () => {
 
     // Verify the backend request
     expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-123/move',
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer test-token',
-        },
-        body: JSON.stringify({ listId: 'list-456' }),
-      }
-    );
+  'http://localhost:8000/lists/list-456/move-tasks',
+  {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer test-token',
+    },
+    body: JSON.stringify({ taskId: 'task-123' }),
+  }
+);
 
     expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-1235/move',
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer test-token',
-        },
-        body: JSON.stringify({ listId: 'list-456' }),
-      }
-    );
+  'http://localhost:8000/lists/list-456/move-tasks',
+  {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer test-token',
+    },
+    body: JSON.stringify({ taskId: 'task-1235' }),
+  }
+);
 
     expect(fetch).not.toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-100/move',
-      expect.objectContaining({ method: 'PATCH' })
-    );
+  'http://localhost:8000/lists/list-456/move-tasks',
+  expect.objectContaining({
+    method: 'PUT',
+    body: JSON.stringify({ taskId: 'task-100' }),
+  })
+);
 
     await user.click(screen.getByText('Lists'));
 
@@ -5665,6 +5677,24 @@ describe('bulk moving', () => {
             ]),
         });
       }
+
+      if (
+  url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+  options.method === 'PUT'
+) {
+  const { taskId } = JSON.parse(options.body);
+
+  return Promise.resolve({
+    ok: true,
+    status: 200,
+    json: () =>
+      Promise.resolve({
+        _id: taskId,
+        name: 'Do a backflip',
+        listId: 'list-456',
+      }),
+  });
+}
 
       return Promise.reject(new Error(`Unexpected fetch URL: ${url}`));
     });
@@ -5991,9 +6021,10 @@ describe('bulk moving', () => {
       }
 
       if (
-        url === 'http://localhost:8000/tasks/task-123/move' &&
-        options.method === 'PATCH'
-      ) {
+  url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+  options.method === 'PUT' &&
+  JSON.parse(options.body).taskId === 'task-123'
+  ){
         return Promise.resolve({
           ok: false,
           status: 500,
@@ -6034,14 +6065,14 @@ describe('bulk moving', () => {
     // Verify the backend request
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
-        'http://localhost:8000/tasks/task-123/move',
+        'http://localhost:8000/lists/list-456/move-tasks',
         {
-          method: 'PATCH',
+          method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
             Authorization: 'Bearer test-token',
           },
-          body: JSON.stringify({ listId: 'list-456' }),
+          body: JSON.stringify({ taskId: 'task-123' }),
         }
       );
     });
@@ -6659,8 +6690,8 @@ describe('switching lists', () => {
       }
 
       if (
-        url === 'http://localhost:8000/tasks/task-100/move' &&
-        options.method === 'PATCH'
+        url === 'http://localhost:8000/lists/list-123/move-tasks' &&
+        options.method === 'PUT'
       ) {
         return Promise.resolve({
           ok: true,
@@ -6735,21 +6766,31 @@ describe('switching lists', () => {
       ).not.toBeInTheDocument();
     });
 
+
     // Verify the backend request
-    expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-100/move',
+    // Verify the backend request
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        'http://localhost:8000/lists/list-123/move-tasks',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ taskId: 'task-100' }),
+        })
+      );
+    });
+    expect(fetch).not.toHaveBeenCalledWith(
+      'http://localhost:8000/lists/list-123/move-tasks',
       expect.objectContaining({
-        method: 'PATCH',
-        body: JSON.stringify({ listId: 'list-123' }),
+        method: 'PUT',
+        body: JSON.stringify({ taskId: 'task-123' }),
       })
     );
     expect(fetch).not.toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-123/move',
-      expect.objectContaining({ method: 'PATCH' })
-    );
-    expect(fetch).not.toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-1235/move',
-      expect.objectContaining({ method: 'PATCH' })
+      'http://localhost:8000/lists/list-123/move-tasks',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ taskId: 'task-1235' }),
+      })
     );
 
     await user.click(
@@ -6765,5 +6806,83 @@ describe('switching lists', () => {
     expect(
       await screen.findByRole('cell', { name: 'Do a backfront flip' })
     ).toBeInTheDocument();
+  });
+});
+
+
+  //Verify drag drop to move to another list works 
+
+describe('moveTaskToList', () => {
+  it('moves a task to another list successfully', async () => {
+    const user = userEvent.setup();
+
+    const { routes, fetchMock } = installApi({
+      tasks: [activeTask],
+      lists: [
+        list,
+        { _id: 'list-2', name: 'Personal' },
+      ],
+    });
+
+    // Mock the backend move request.
+    routes.set(
+      'PUT http://localhost:8000/lists/list-2/move-tasks',
+      async () =>
+        jsonResponse({
+          ...activeTask,
+          listId: 'list-2',
+          position: 0,
+        })
+    );
+
+    await openApp();
+
+    // Wait for the task to appear.
+    expect(
+      await screen.findByRole('cell', { name: 'Homework' })
+    ).toBeInTheDocument();
+
+    // Select the task.
+    await user.click(document.getElementById('checkbox-task-1'));
+
+    // Open the move dialog.
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Move Task To A Different List',
+      })
+    );
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Choose a list to move task(s) to',
+    });
+
+    // Choose the destination list.
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Personal' })
+    );
+
+    // Verify the request sent to the backend.
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:8000/lists/list-2/move-tasks',
+        expect.objectContaining({
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer test-token',
+          },
+          body: JSON.stringify({
+            taskId: 'task-1',
+          }),
+        })
+      );
+    });
+
+    // Verify the task disappears from the current list.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('cell', { name: 'Homework' })
+      ).not.toBeInTheDocument();
+    });
   });
 });

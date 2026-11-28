@@ -1,4 +1,5 @@
 import taskModel from './task.js';
+import listModel from './list.js';
 
 function getTasks(name) {
   let promise;
@@ -51,6 +52,81 @@ async function reorderTasks(listId, taskIds) {
   // Return the tasks in their new order
   return taskModel.find({ listId: listId }).sort({ position: 1 });
 }
+
+
+
+async function moveTasks(taskId, newListId) {
+  // Find the task to move
+  const task = await taskModel.findOne({
+    _id: taskId,
+    archived: false,
+    deleted: false,
+  });
+
+  if (!task) return null;
+
+  // Get the old list ID
+  const oldListId = task.listId;
+
+  // Validate that the destination list exists
+  const newList = await listModel.findById(newListId);
+
+  if (!newList) return null;
+
+  // Prevent moving a task into its current list
+  if (String(oldListId) === String(newListId)) {
+    return task;
+  }
+
+  // Find remaining tasks in the original list
+  const oldListTasks = await taskModel.find({
+    listId: oldListId,
+    _id: { $ne: taskId },
+    archived: false,
+    deleted: false,
+  }).sort({ position: 1 });
+
+  // Update positions in the original list
+  const operations = oldListTasks.map((task, index) => ({
+    updateOne: {
+      filter: {
+        _id: task._id,
+        listId: oldListId,
+      },
+      update: {
+        $set: { position: index },
+      },
+    },
+  }));
+
+  // Save updated positions in MongoDB
+  if (operations.length > 0) {
+    await taskModel.bulkWrite(operations);
+  }
+
+  // Find tasks in the destination list
+  const newListTasks = await taskModel.find({
+    listId: newListId,
+    archived: false,
+    deleted: false,
+  }).sort({ position: 1 });
+
+  // Determine the new position
+  const newPosition = newListTasks.length === 0
+    ? 0
+    : newListTasks[newListTasks.length - 1].position + 1;
+
+  // Update the task's list ID and position
+  task.listId = newListId;
+  task.position = newPosition;
+
+  // Save the moved task
+  await task.save();
+
+  // Return the updated task
+  return task;
+}
+
 
 function findTaskById(id) {
   // /tasks/<id>
@@ -172,6 +248,7 @@ export {
   archiveTask,
   getArchivedTasks,
   reorderTasks,
+  moveTasks,
   restoreArchivedTask,
   restoreDeletedTask,
   getDeletedTasks,
