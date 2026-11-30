@@ -1057,6 +1057,11 @@ tr.drop-target td {
   padding: 4px 6px;
 }
 
+.task-deadline-time select:focus-visible {
+  outline: 2px solid #9e8eab;
+  outline-offset: 2px;
+}
+
 .task-details-error {
   margin: 0 0 20px;
   color: #b42318;
