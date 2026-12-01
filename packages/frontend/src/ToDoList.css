@@ -2,7 +2,8 @@
   display: grid;
   grid-template-columns: 388px minmax(0, 1fr);
   grid-template-areas: 'sidebar main';
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: #fffbf2;
 }
 
@@ -29,6 +30,9 @@ tr.drop-target td {
   display: flex;
   flex-direction: column;
   gap: 40px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .profile-icon {
@@ -441,6 +445,9 @@ tr.drop-target td {
   flex: 1;
   padding: 60px;
   color: #3a3042;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .main-header-row {
