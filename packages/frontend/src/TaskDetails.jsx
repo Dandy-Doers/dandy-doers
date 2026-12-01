@@ -214,7 +214,11 @@ function TaskDetails(props) {
           deadline={props.task.deadline}
           className="task-created-at task-deadline-countdown task-deadline-countdown-popup"
           onExpire={() =>
-            props.clearExpiredDeadline?.(props.task._id, props.task.deadline)
+            props.clearExpiredDeadline?.(
+              props.task._id,
+              props.task.deadline,
+              props.task.name
+            )
           }
         />
 

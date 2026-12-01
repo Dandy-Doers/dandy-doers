@@ -3686,6 +3686,12 @@ describe('taskDetails', () => {
       await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
       expect(audioInstances[0].volume).toBe(0.27);
       expect(audioInstances[0].source).toBeTruthy();
+      const dueAlert = screen.getByRole('dialog', {
+        name: 'The task Homework from the list School is due.',
+      });
+      expect(dueAlert).toBeInTheDocument();
+      await user.click(within(dueAlert).getByRole('button', { name: 'OK' }));
+      expect(dueAlert).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Open task details' }));
 
       expect(

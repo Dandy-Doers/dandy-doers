@@ -71,6 +71,7 @@ function MyApp() {
 
   //starts as null then wehn user clicks the edit icon set taskDetailsId to the task's id
   const [taskDetailsId, setTaskDetailsId] = useState(null);
+  const [dueTaskQueue, setDueTaskQueue] = useState([]);
   const expiredDeadlineRequests = useRef(new Set());
   const expiredDeadlineAlerts = useRef(new Set());
 
@@ -547,7 +548,7 @@ function MyApp() {
     }
   }
 
-  async function clearExpiredDeadline(id, expiredDeadline) {
+  async function clearExpiredDeadline(id, expiredDeadline, taskName) {
     if (expiredDeadlineRequests.current.has(id)) return;
     expiredDeadlineRequests.current.add(id);
 
@@ -555,6 +556,20 @@ function MyApp() {
     if (!expiredDeadlineAlerts.current.has(alertKey)) {
       expiredDeadlineAlerts.current.add(alertKey);
       playAlertSound(alertSettings.taskDeadline, 'task deadline');
+      const dueTask = tasks.find(
+        (task) => String(task._id) === String(id)
+      );
+      const dueList = lists.find(
+        (list) => String(list._id) === String(dueTask?.listId)
+      );
+      setDueTaskQueue((currentQueue) => [
+        ...currentQueue,
+        {
+          id,
+          name: dueTask?.name ?? taskName ?? 'Untitled task',
+          listName: dueList?.name ?? 'Unknown list',
+        },
+      ]);
     }
 
     try {
@@ -897,7 +912,11 @@ function MyApp() {
                             deadline={task.deadline}
                             className="task-deadline-countdown task-deadline-countdown-list"
                             onExpire={() =>
-                              clearExpiredDeadline(task._id, task.deadline)
+                              clearExpiredDeadline(
+                                task._id,
+                                task.deadline,
+                                task.name
+                              )
                             }
                           />
                         </td>
@@ -1259,6 +1278,31 @@ function MyApp() {
           clearExpiredDeadline={clearExpiredDeadline}
           closeTaskDetails={() => setTaskDetailsId(null)}
         />
+      )}
+
+      {dueTaskQueue.length > 0 && (
+        <div className="task-details-bg">
+          <section
+            className="task-details-popup pomodoro-popup task-due-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="task-due-message"
+          >
+            <p id="task-due-message">
+              The task {dueTaskQueue[0].name} from the list{' '}
+              {dueTaskQueue[0].listName} is due.
+            </p>
+            <button
+              className="upcoming-settings-apply pomodoro-alert-confirm"
+              type="button"
+              onClick={() =>
+                setDueTaskQueue((currentQueue) => currentQueue.slice(1))
+              }
+            >
+              OK
+            </button>
+          </section>
+        </div>
       )}
     </>
   );
