@@ -157,6 +157,9 @@ tr.drop-target td {
 
 .upcoming-settings-trigger {
   display: inline-block;
+  width: 294px;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: 8px;
   padding: 6px 10px;
   border: 1px solid #9e8eab;
@@ -358,6 +361,64 @@ tr.drop-target td {
   overflow: visible;
   color: #3a3042;
   text-align: center;
+}
+
+.task-details-popup.alert-volume-popup {
+  position: relative;
+  width: min(480px, 90vw);
+  height: auto;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 32px;
+  overflow-y: auto;
+}
+
+.alert-volume-popup .task-details-title {
+  margin: 0 42px 24px 0;
+}
+
+.alert-volume-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.alert-volume-control {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #3a3042;
+}
+
+.alert-volume-heading {
+  margin: 0;
+  color: #3a3042;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.alert-volume-field {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.alert-volume-field select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #9e8eab;
+  border-radius: 6px;
+  background: #fffbf2;
+  color: #3a3042;
+  font: inherit;
+}
+
+.alert-volume-field input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: #594b65;
 }
 
 .pomodoro-popup p {

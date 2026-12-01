@@ -10,6 +10,12 @@ import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import Login from './Login';
 import PomodoroTimer from './PomodoroTimer';
+import AlertVolumeSettings from './AlertVolumeSettings';
+import {
+  ALERT_SETTINGS_KEY,
+  playAlertSound,
+  readAlertSettings,
+} from './AlertSounds';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
@@ -41,6 +47,9 @@ function MyApp() {
   const [isCreateListOpen, setIsCreateListOpen] = useState(false);
   const [isUpcomingSettingsOpen, setIsUpcomingSettingsOpen] = useState(false);
   const [upcomingSettings, setUpcomingSettings] = useState(getUpcomingSettings);
+  const [isAlertVolumeSettingsOpen, setIsAlertVolumeSettingsOpen] =
+    useState(false);
+  const [alertSettings, setAlertSettings] = useState(readAlertSettings);
   const [upcomingClock, setUpcomingClock] = useState(null);
   const [upcomingDraftMode, setUpcomingDraftMode] = useState(
     upcomingSettings.mode
@@ -77,6 +86,10 @@ function MyApp() {
   const [token, setToken] = useState(
     localStorage.getItem('token') ?? INVALID_TOKEN
   );
+
+  useEffect(() => {
+    localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(alertSettings));
+  }, [alertSettings]);
 
   useEffect(() => {
     const hasSelectedPeriod =
@@ -554,6 +567,7 @@ function MyApp() {
         );
       }
 
+      playAlertSound(alertSettings.taskDeadline, 'task deadline');
       setTasks((currentTasks) =>
         currentTasks.map((task) =>
           task._id === id && task.deadline === expiredDeadline
@@ -736,6 +750,13 @@ function MyApp() {
     setIsUpcomingSettingsOpen(false);
   }
 
+  function updateAlertSettings(alertType, nextSettings) {
+    setAlertSettings((currentSettings) => ({
+      ...currentSettings,
+      [alertType]: nextSettings,
+    }));
+  }
+
   const isUpcomingPeriodValid =
     Number.isInteger(Number(upcomingDraftDays)) &&
     Number(upcomingDraftDays) >= 1 &&
@@ -889,7 +910,14 @@ function MyApp() {
             </button>
           </div>
 
-          <PomodoroTimer />
+          <PomodoroTimer alertSettings={alertSettings.pomodoro} />
+          <button
+            className="upcoming-settings-trigger alert-volume-settings-trigger"
+            type="button"
+            onClick={() => setIsAlertVolumeSettingsOpen(true)}
+          >
+            Alert Volume Settings
+          </button>
 
           <div>
             <ListSection
@@ -1111,6 +1139,14 @@ function MyApp() {
             </button>
           </section>
         </div>
+      )}
+
+      {isAlertVolumeSettingsOpen && (
+        <AlertVolumeSettings
+          settings={alertSettings}
+          onChange={updateAlertSettings}
+          onClose={() => setIsAlertVolumeSettingsOpen(false)}
+        />
       )}
 
       <dialog

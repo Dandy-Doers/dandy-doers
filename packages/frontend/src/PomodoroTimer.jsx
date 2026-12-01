@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import minituneUrl from '../sounds/minitune1.wav';
+import { DEFAULT_ALERT_SETTINGS, playAlertSound } from './AlertSounds';
 
 const WORK_DURATION = 25 * 60 * 1000;
 const BREAK_DURATION = 5 * 60 * 1000;
@@ -13,7 +13,9 @@ function formatTime(milliseconds) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-function PomodoroTimer() {
+function PomodoroTimer({
+  alertSettings = DEFAULT_ALERT_SETTINGS.pomodoro,
+}) {
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [phase, setPhase] = useState(null);
   const [endsAt, setEndsAt] = useState(null);
@@ -39,17 +41,13 @@ function PomodoroTimer() {
       setCompletionMessage(
         nextPhase === 'break' ? 'Time for a break!' : 'Time to lock in!'
       );
-      new Audio(minituneUrl)
-        .play()
-        .catch((error) =>
-          console.error('Unable to play the Pomodoro alert:', error)
-        );
+      playAlertSound(alertSettings, 'Pomodoro');
     };
 
     updateTimer();
     const intervalId = setInterval(updateTimer, 1000);
     return () => clearInterval(intervalId);
-  }, [phase, endsAt, isPaused]);
+  }, [phase, endsAt, isPaused, alertSettings]);
 
   function startTimer() {
     const startTime = Date.now();

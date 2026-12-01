@@ -190,16 +190,20 @@ describe('rendering', () => {
   it('starts, cancels, and cycles the Pomodoro timer with alerts', async () => {
     const originalAudio = globalThis.Audio;
     const play = vi.fn().mockResolvedValue(undefined);
+    const audioInstances = [];
     vi.stubGlobal(
       'Audio',
       vi.fn(function MockAudio() {
         this.play = play;
+        audioInstances.push(this);
       })
     );
     vi.useFakeTimers();
 
     try {
-      render(<PomodoroTimer />);
+      render(
+        <PomodoroTimer alertSettings={{ sound: 'minitune3', volume: 32 }} />
+      );
 
       fireEvent.click(screen.getByRole('button', { name: 'START' }));
       const setupDialog = screen.getByRole('dialog', {
@@ -260,6 +264,7 @@ describe('rendering', () => {
       ).toHaveTextContent('Time for a break!');
       expect(screen.getByLabelText('Time remaining')).toHaveTextContent('05:00');
       expect(play).toHaveBeenCalledTimes(1);
+      expect(audioInstances[0].volume).toBe(0.32);
       fireEvent.click(
         screen.getByRole('dialog', { name: 'Pomodoro phase complete' }).querySelector('button')
       );
@@ -272,12 +277,77 @@ describe('rendering', () => {
       ).toHaveTextContent('Time to lock in!');
       expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
       expect(play).toHaveBeenCalledTimes(2);
+      expect(audioInstances[1].volume).toBe(0.32);
       fireEvent.click(screen.getByRole('button', { name: 'STOP' }));
       expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
       expect(timerSection).not.toHaveClass('pomodoro-section-active');
     } finally {
       vi.useRealTimers();
       vi.stubGlobal('Audio', originalAudio);
+    }
+  });
+
+  it('lets users select and preview separate alert sounds and volumes', async () => {
+    const originalFetch = fetch;
+    const originalSettings = localStorage.getItem('alertVolumeSettings');
+    localStorage.removeItem('alertVolumeSettings');
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
+    const pauseSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    installApi();
+
+    try {
+      await openApp();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Alert Volume Settings' })
+      );
+
+      const dialog = screen.getByRole('dialog', {
+        name: 'Alert Volume Settings',
+      });
+      expect(
+        within(dialog).getByRole('heading', { name: 'Task Deadline Alert' })
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('heading', { name: 'Pomodoro Timer Alert' })
+      ).toBeInTheDocument();
+
+      const soundSelect = within(dialog).getByRole('combobox', {
+        name: 'Task Deadline Alert sound',
+      });
+      expect(within(soundSelect).getAllByRole('option')).toHaveLength(5);
+      await userEvent.selectOptions(soundSelect, 'minitune3');
+
+      const volumeSlider = within(dialog).getByRole('slider', {
+        name: 'Task Deadline Alert volume',
+      });
+      fireEvent.pointerDown(volumeSlider);
+      expect(playSpy).toHaveBeenCalledTimes(1);
+      expect(dialog.querySelector('audio')).toHaveProperty('loop', true);
+      fireEvent.change(volumeSlider, { target: { value: '35' } });
+      expect(volumeSlider).toHaveValue('35');
+      expect(dialog.querySelector('audio').volume).toBe(0.35);
+      fireEvent.pointerUp(window);
+      expect(pauseSpy).toHaveBeenCalled();
+
+      await waitFor(() => {
+        expect(JSON.parse(localStorage.getItem('alertVolumeSettings'))).toEqual({
+          taskDeadline: { sound: 'minitune3', volume: 35 },
+          pomodoro: { sound: 'minitune1', volume: 50 },
+        });
+      });
+    } finally {
+      vi.stubGlobal('fetch', originalFetch);
+      playSpy.mockRestore();
+      pauseSpy.mockRestore();
+      if (originalSettings === null) {
+        localStorage.removeItem('alertVolumeSettings');
+      } else {
+        localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
     }
   });
 
@@ -3573,6 +3643,25 @@ describe('taskDetails', () => {
 
   it('clears an expired deadline and unchecks it in the details popup', async () => {
     const user = userEvent.setup();
+    const originalAudio = globalThis.Audio;
+    const originalSettings = localStorage.getItem('alertVolumeSettings');
+    const play = vi.fn().mockResolvedValue(undefined);
+    const audioInstances = [];
+    localStorage.setItem(
+      'alertVolumeSettings',
+      JSON.stringify({
+        taskDeadline: { sound: 'minitune4', volume: 27 },
+        pomodoro: { sound: 'minitune1', volume: 50 },
+      })
+    );
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio(source) {
+        this.source = source;
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
     const expiredTask = {
       ...activeTask,
       deadline: '2000-01-01T00:00:00.000Z',
@@ -3582,23 +3671,35 @@ describe('taskDetails', () => {
       jsonResponse({ ...expiredTask, deadline: null })
     );
 
-    await openApp();
+    try {
+      await openApp();
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:8000/tasks/task-1/deadline',
-        expect.objectContaining({
-          method: 'PUT',
-          body: JSON.stringify({ deadline: null }),
-        })
-      );
-    });
-    await user.click(screen.getByRole('button', { name: 'Open task details' }));
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:8000/tasks/task-1/deadline',
+          expect.objectContaining({
+            method: 'PUT',
+            body: JSON.stringify({ deadline: null }),
+          })
+        );
+      });
+      await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+      expect(audioInstances[0].volume).toBe(0.27);
+      expect(audioInstances[0].source).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Open task details' }));
 
-    expect(
-      screen.getByRole('checkbox', { name: 'Set deadline?' })
-    ).not.toBeChecked();
-    expect(screen.queryByLabelText('Date Due')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('checkbox', { name: 'Set deadline?' })
+      ).not.toBeChecked();
+      expect(screen.queryByLabelText('Date Due')).not.toBeInTheDocument();
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      if (originalSettings === null) {
+        localStorage.removeItem('alertVolumeSettings');
+      } else {
+        localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
   });
 
   it('saves the deadline through the deadline endpoint', async () => {
