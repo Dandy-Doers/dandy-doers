@@ -13,9 +13,7 @@ function formatTime(milliseconds) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-function PomodoroTimer({
-  alertSettings = DEFAULT_ALERT_SETTINGS.pomodoro,
-}) {
+function PomodoroTimer({ alertSettings = DEFAULT_ALERT_SETTINGS.pomodoro }) {
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [phase, setPhase] = useState(null);
   const [endsAt, setEndsAt] = useState(null);
@@ -76,8 +74,7 @@ function PomodoroTimer({
 
   function skipPhase() {
     const nextPhase = phase === 'work' ? 'break' : 'work';
-    const nextDuration =
-      nextPhase === 'break' ? BREAK_DURATION : WORK_DURATION;
+    const nextDuration = nextPhase === 'break' ? BREAK_DURATION : WORK_DURATION;
     const now = Date.now();
 
     setPhase(nextPhase);
@@ -151,10 +148,7 @@ function PomodoroTimer({
       </section>
 
       {isSetupOpen && (
-        <div
-          className="task-details-bg"
-          onClick={() => setIsSetupOpen(false)}
-        >
+        <div className="task-details-bg" onClick={() => setIsSetupOpen(false)}>
           <section
             className="task-details-popup pomodoro-popup"
             role="dialog"

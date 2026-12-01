@@ -556,9 +556,7 @@ function MyApp() {
     if (!expiredDeadlineAlerts.current.has(alertKey)) {
       expiredDeadlineAlerts.current.add(alertKey);
       playAlertSound(alertSettings.taskDeadline, 'task deadline');
-      const dueTask = tasks.find(
-        (task) => String(task._id) === String(id)
-      );
+      const dueTask = tasks.find((task) => String(task._id) === String(id));
       const dueList = lists.find(
         (list) => String(list._id) === String(dueTask?.listId)
       );

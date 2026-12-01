@@ -213,46 +213,62 @@ describe('rendering', () => {
         'Pomodoro is a time management method where you do focused work for 25 minutes, take a break for 5 minutes, and repeat.'
       );
       fireEvent.click(
-        within(setupDialog).getByRole('button', { name: 'Close Pomodoro setup' })
+        within(setupDialog).getByRole('button', {
+          name: 'Close Pomodoro setup',
+        })
       );
-      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole('button', { name: 'START' }));
-      fireEvent.click(screen.getByRole('dialog', { name: 'Start Pomodoro timer' }).parentElement);
       expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'START' }));
       fireEvent.click(
-        within(screen.getByRole('dialog', { name: 'Start Pomodoro timer' })).getByRole(
-          'button',
-          { name: 'Start!' }
-        )
+        screen.getByRole('dialog', { name: 'Start Pomodoro timer' })
+          .parentElement
       );
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
-      const timerSection = screen.getByRole('region', { name: 'Pomodoro Timer' });
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(
+        within(
+          screen.getByRole('dialog', { name: 'Start Pomodoro timer' })
+        ).getByRole('button', { name: 'Start!' })
+      );
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      const timerSection = screen.getByRole('region', {
+        name: 'Pomodoro Timer',
+      });
       expect(timerSection).toHaveClass('pomodoro-section-active');
       expect(
         screen.getAllByRole('button').map((button) => button.textContent)
       ).toEqual(['PAUSE', 'STOP', 'SKIP']);
       fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('05:00');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '05:00'
+      );
       expect(play).not.toHaveBeenCalled();
       expect(
         screen.queryByRole('dialog', { name: 'Pomodoro phase complete' })
       ).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
       expect(play).not.toHaveBeenCalled();
 
       await act(async () => {
         vi.advanceTimersByTime(60 * 1000);
       });
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('24:00');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '24:00'
+      );
       fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }));
       await act(async () => {
         vi.advanceTimersByTime(2 * 60 * 1000);
       });
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('24:00');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '24:00'
+      );
       fireEvent.click(screen.getByRole('button', { name: 'RESUME' }));
       expect(screen.getByRole('button', { name: 'STOP' })).toBeInTheDocument();
 
@@ -262,11 +278,15 @@ describe('rendering', () => {
       expect(
         screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
       ).toHaveTextContent('Time for a break!');
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('05:00');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '05:00'
+      );
       expect(play).toHaveBeenCalledTimes(1);
       expect(audioInstances[0].volume).toBe(0.32);
       fireEvent.click(
-        screen.getByRole('dialog', { name: 'Pomodoro phase complete' }).querySelector('button')
+        screen
+          .getByRole('dialog', { name: 'Pomodoro phase complete' })
+          .querySelector('button')
       );
 
       await act(async () => {
@@ -275,7 +295,9 @@ describe('rendering', () => {
       expect(
         screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
       ).toHaveTextContent('Time to lock in!');
-      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
       expect(play).toHaveBeenCalledTimes(2);
       expect(audioInstances[1].volume).toBe(0.32);
       fireEvent.click(screen.getByRole('button', { name: 'STOP' }));
@@ -334,10 +356,12 @@ describe('rendering', () => {
       expect(pauseSpy).toHaveBeenCalled();
 
       await waitFor(() => {
-        expect(JSON.parse(localStorage.getItem('alertVolumeSettings'))).toEqual({
-          taskDeadline: { sound: 'minitune3', volume: 35 },
-          pomodoro: { sound: 'minitune1', volume: 50 },
-        });
+        expect(JSON.parse(localStorage.getItem('alertVolumeSettings'))).toEqual(
+          {
+            taskDeadline: { sound: 'minitune3', volume: 35 },
+            pomodoro: { sound: 'minitune1', volume: 50 },
+          }
+        );
       });
     } finally {
       vi.stubGlobal('fetch', originalFetch);
@@ -3692,7 +3716,9 @@ describe('taskDetails', () => {
       expect(dueAlert).toBeInTheDocument();
       await user.click(within(dueAlert).getByRole('button', { name: 'OK' }));
       expect(dueAlert).not.toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Open task details' }));
+      await user.click(
+        screen.getByRole('button', { name: 'Open task details' })
+      );
 
       expect(
         screen.getByRole('checkbox', { name: 'Set deadline?' })

@@ -17,9 +17,11 @@ function AlertVolumeControl({ title, settings, onChange }) {
     setIsPreviewing(true);
     audio.volume = settings.volume / 100;
     audio.currentTime = 0;
-    audio.play().catch((error) =>
-      console.error(`Unable to preview the ${title} alert:`, error)
-    );
+    audio
+      .play()
+      .catch((error) =>
+        console.error(`Unable to preview the ${title} alert:`, error)
+      );
   }
 
   function stopPreview() {
