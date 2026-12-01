@@ -2293,9 +2293,37 @@ describe('TaskDetails component', () => {
     expect(screen.getByLabelText('Deadline hour')).toBeInTheDocument();
     expect(screen.getByLabelText('Deadline minute')).toBeInTheDocument();
     expect(screen.getByLabelText('Deadline AM or PM')).toBeInTheDocument();
+    expect(screen.getByText('Repeats:')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Never' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(
       screen.getByRole('checkbox', { name: '24-hour time' })
     ).not.toBeChecked();
+  });
+
+  it('allows selecting a repeat option', async () => {
+    const user = userEvent.setup();
+    render(
+      <TaskDetails
+        task={activeTask}
+        saveTaskDetails={vi.fn()}
+        closeTaskDetails={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Set deadline?' }));
+    await user.click(screen.getByRole('button', { name: 'Weekly' }));
+
+    expect(screen.getByRole('button', { name: 'Weekly' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Never' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
   });
 
   it('switches between 12-hour and 24-hour time without changing the selected time', async () => {
@@ -3734,6 +3762,72 @@ describe('taskDetails', () => {
     }
   });
 
+  it(
+    'waits five seconds, then advances an expired daily deadline',
+    async () => {
+      const originalAudio = globalThis.Audio;
+      vi.stubGlobal(
+        'Audio',
+        vi.fn(function MockAudio() {
+          this.play = vi.fn().mockResolvedValue(undefined);
+        })
+      );
+      const expiredDate = new Date(Date.now() - 10_000);
+      const expiredDeadline = expiredDate.toISOString();
+      const nextDeadline = new Date(expiredDate);
+      nextDeadline.setDate(nextDeadline.getDate() + 1);
+      const repeatingTask = {
+        ...activeTask,
+        deadline: expiredDeadline,
+        repeat: 'daily',
+      };
+      const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+      routes.set(
+        'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+        async () =>
+          jsonResponse({
+            ...repeatingTask,
+            deadline: nextDeadline.toISOString(),
+          })
+      );
+
+      try {
+        await openApp();
+        expect(
+          await screen.findByRole('dialog', {
+            name: 'The task Homework from the list School is due.',
+          })
+        ).toBeInTheDocument();
+
+        expect(
+          fetchMock.mock.calls.some(
+            ([url]) =>
+              url === 'http://localhost:8000/tasks/task-1/deadline/advance'
+          )
+        ).toBe(false);
+        await waitFor(
+          () => {
+            expect(fetchMock).toHaveBeenCalledWith(
+              'http://localhost:8000/tasks/task-1/deadline/advance',
+              expect.objectContaining({
+                method: 'PUT',
+                body: JSON.stringify({
+                  deadline: nextDeadline.toISOString(),
+                  expectedDeadline: expiredDeadline,
+                  expectedRepeat: 'daily',
+                }),
+              })
+            );
+          },
+          { timeout: 7000, interval: 100 }
+        );
+      } finally {
+        vi.stubGlobal('Audio', originalAudio);
+      }
+    },
+    10_000
+  );
+
   it('saves the deadline through the deadline endpoint', async () => {
     const user = userEvent.setup();
     const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -3745,6 +3839,13 @@ describe('taskDetails', () => {
     );
     routes.set('PUT http://localhost:8000/tasks/task-1/deadline', async () =>
       jsonResponse({ ...activeTask, deadline: deadlineValue })
+    );
+    routes.set('PUT http://localhost:8000/tasks/task-1/repeat', async () =>
+      jsonResponse({
+        ...activeTask,
+        deadline: deadlineValue,
+        repeat: 'weekly',
+      })
     );
     await openApp();
 
@@ -3772,6 +3873,7 @@ describe('taskDetails', () => {
       within(detailsDialog).getByLabelText('Deadline AM or PM'),
       'PM'
     );
+    await user.click(within(detailsDialog).getByRole('button', { name: 'Weekly' }));
     await user.click(
       within(detailsDialog).getByRole('button', { name: 'Save' })
     );
@@ -3784,6 +3886,13 @@ describe('taskDetails', () => {
       expect.objectContaining({
         method: 'PUT',
         body: JSON.stringify({ deadline: deadlineValue }),
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/tasks/task-1/repeat',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ repeat: 'weekly' }),
       })
     );
   });

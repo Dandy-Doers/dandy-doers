@@ -238,7 +238,12 @@ function TableBody(props) {
             deadline={row.deadline}
             className="task-deadline-countdown task-deadline-countdown-list"
             onExpire={() =>
-              props.clearExpiredDeadline?.(row._id, row.deadline, row.name)
+              props.clearExpiredDeadline?.(
+                row._id,
+                row.deadline,
+                row.repeat ?? 'never',
+                row.name
+              )
             }
           />
         </td>

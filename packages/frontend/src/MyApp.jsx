@@ -20,6 +20,10 @@ import {
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
 
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 function getUpcomingSettings() {
   try {
     const storedSettings = JSON.parse(
@@ -558,7 +562,7 @@ function MyApp() {
 
   //
   async function updateTaskDetails(id, updatedFields) {
-    const { deadline, ...taskFields } = updatedFields;
+    const { deadline, repeat, ...taskFields } = updatedFields;
     try {
       const response = await authFetch(`http://localhost:8000/tasks/${id}`, {
         method: 'PUT',
@@ -591,6 +595,25 @@ function MyApp() {
         updatedTask = await deadlineResponse.json();
       }
 
+      if (Object.hasOwn(updatedFields, 'repeat')) {
+        const repeatResponse = await fetch(
+          `http://localhost:8000/tasks/${id}/repeat`,
+          {
+            method: 'PUT',
+            headers: addAuthHeader({
+              'Content-type': 'application/json',
+            }),
+            body: JSON.stringify({ repeat }),
+          }
+        );
+        if (repeatResponse.status !== 200) {
+          throw new Error(
+            `Unable to update task repeat (${repeatResponse.status}).`
+          );
+        }
+        updatedTask = await repeatResponse.json();
+      }
+
       setTasks((currentTasks) =>
         currentTasks.map((task) => (task._id === id ? updatedTask : task))
       );
@@ -601,7 +624,12 @@ function MyApp() {
     }
   }
 
-  async function clearExpiredDeadline(id, expiredDeadline, taskName) {
+  async function clearExpiredDeadline(
+    id,
+    expiredDeadline,
+    repeat = 'never',
+    taskName
+  ) {
     if (expiredDeadlineRequests.current.has(id)) return;
     expiredDeadlineRequests.current.add(id);
 
@@ -624,6 +652,48 @@ function MyApp() {
     }
 
     try {
+      if (repeat === 'daily' || repeat === 'weekly') {
+        await wait(5000);
+
+        const nextDeadline = new Date(expiredDeadline);
+        nextDeadline.setDate(
+          nextDeadline.getDate() + (repeat === 'daily' ? 1 : 7)
+        );
+
+        const response = await authFetch(
+          `http://localhost:8000/tasks/${id}/deadline/advance`,
+          {
+            method: 'PUT',
+            headers: addAuthHeader({
+              'Content-Type': 'application/json',
+            }),
+            body: JSON.stringify({
+              deadline: nextDeadline.toISOString(),
+              expectedDeadline: expiredDeadline,
+              expectedRepeat: repeat,
+            }),
+          }
+        );
+        if (response.status === 409) return;
+        if (response.status !== 200) {
+          throw new Error(
+            `Unable to advance task deadline (${response.status}).`
+          );
+        }
+
+        const updatedTask = await response.json();
+        setTasks((currentTasks) =>
+          currentTasks.map((task) =>
+            task._id === id &&
+            task.deadline === expiredDeadline &&
+            task.repeat === repeat
+              ? updatedTask
+              : task
+          )
+        );
+        return;
+      }
+
       const response = await authFetch(
         `http://localhost:8000/tasks/${id}/deadline`,
         {
@@ -966,6 +1036,7 @@ function MyApp() {
                               clearExpiredDeadline(
                                 task._id,
                                 task.deadline,
+                                task.repeat ?? 'never',
                                 task.name
                               )
                             }
