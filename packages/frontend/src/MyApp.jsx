@@ -72,6 +72,7 @@ function MyApp() {
   //starts as null then wehn user clicks the edit icon set taskDetailsId to the task's id
   const [taskDetailsId, setTaskDetailsId] = useState(null);
   const expiredDeadlineRequests = useRef(new Set());
+  const expiredDeadlineAlerts = useRef(new Set());
 
   const [archivedTasks, setArchivedTasks] = useState([]);
 
@@ -550,6 +551,12 @@ function MyApp() {
     if (expiredDeadlineRequests.current.has(id)) return;
     expiredDeadlineRequests.current.add(id);
 
+    const alertKey = `${id}:${expiredDeadline}`;
+    if (!expiredDeadlineAlerts.current.has(alertKey)) {
+      expiredDeadlineAlerts.current.add(alertKey);
+      playAlertSound(alertSettings.taskDeadline, 'task deadline');
+    }
+
     try {
       const response = await fetch(
         `http://localhost:8000/tasks/${id}/deadline`,
@@ -567,7 +574,6 @@ function MyApp() {
         );
       }
 
-      playAlertSound(alertSettings.taskDeadline, 'task deadline');
       setTasks((currentTasks) =>
         currentTasks.map((task) =>
           task._id === id && task.deadline === expiredDeadline
@@ -910,14 +916,16 @@ function MyApp() {
             </button>
           </div>
 
-          <PomodoroTimer alertSettings={alertSettings.pomodoro} />
-          <button
-            className="upcoming-settings-trigger alert-volume-settings-trigger"
-            type="button"
-            onClick={() => setIsAlertVolumeSettingsOpen(true)}
-          >
-            Alert Volume Settings
-          </button>
+          <div className="pomodoro-sidebar-controls">
+            <PomodoroTimer alertSettings={alertSettings.pomodoro} />
+            <button
+              className="upcoming-settings-trigger alert-volume-settings-trigger"
+              type="button"
+              onClick={() => setIsAlertVolumeSettingsOpen(true)}
+            >
+              Alert Volume Settings
+            </button>
+          </div>
 
           <div>
             <ListSection
