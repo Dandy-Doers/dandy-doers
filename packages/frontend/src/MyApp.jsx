@@ -77,6 +77,8 @@ function MyApp() {
     localStorage.getItem('token') ?? INVALID_TOKEN
   );
 
+  const tokenRef = useRef(token);
+
   useEffect(() => {
     const hasSelectedPeriod =
       upcomingSettings.mode === 'period' &&
@@ -96,6 +98,7 @@ function MyApp() {
 
   function saveToken(newToken) {
     localStorage.setItem('token', newToken);
+    tokenRef.current = newToken;
     setToken(newToken);
   }
 
@@ -113,11 +116,16 @@ function MyApp() {
   }
 
   async function authFetch(url, options = {}) {
+    const requestToken = token;
     const response = await fetch(url, {
       ...options,
       headers: addAuthHeader(options.headers),
     });
-    if (response.status === 401 && token !== INVALID_TOKEN) {
+    if (
+      response.status === 401 &&
+      requestToken !== INVALID_TOKEN &&
+      tokenRef.current === requestToken
+    ) {
       logout('Your session has expired. Log in again.');
     }
     return response;
@@ -286,6 +294,7 @@ function MyApp() {
 
   function logout(reason = '') {
     localStorage.removeItem('token');
+    tokenRef.current = INVALID_TOKEN;
     setToken(INVALID_TOKEN);
 
     setTasks([]);
