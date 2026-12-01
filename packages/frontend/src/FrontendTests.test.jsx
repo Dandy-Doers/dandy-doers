@@ -26,6 +26,7 @@ import Table from './Table';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import TagIndicator from './TagIndicator';
+import PomodoroTimer from './PomodoroTimer';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -186,12 +187,119 @@ if (typeof HTMLDialogElement.prototype.close !== 'function') {
 //Tests
 //Rendering
 describe('rendering', () => {
+  it('starts, cancels, and cycles the Pomodoro timer with alerts', async () => {
+    const originalAudio = globalThis.Audio;
+    const play = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = play;
+      })
+    );
+    vi.useFakeTimers();
+
+    try {
+      render(<PomodoroTimer />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      const setupDialog = screen.getByRole('dialog', {
+        name: 'Start Pomodoro timer',
+      });
+      expect(setupDialog).toHaveTextContent(
+        'Pomodoro is a time management method where you do focused work for 25 minutes, take a break for 5 minutes, and repeat.'
+      );
+      fireEvent.click(
+        within(setupDialog).getByRole('button', { name: 'Close Pomodoro setup' })
+      );
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(screen.getByRole('dialog', { name: 'Start Pomodoro timer' }).parentElement);
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: 'Start Pomodoro timer' })).getByRole(
+          'button',
+          { name: 'Start!' }
+        )
+      );
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
+      const timerSection = screen.getByRole('region', { name: 'Pomodoro Timer' });
+      expect(timerSection).toHaveClass('pomodoro-section-active');
+      expect(
+        screen.getAllByRole('button').map((button) => button.textContent)
+      ).toEqual(['PAUSE', 'STOP', 'SKIP']);
+      fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('05:00');
+      expect(play).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
+      expect(play).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(60 * 1000);
+      });
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('24:00');
+      fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }));
+      await act(async () => {
+        vi.advanceTimersByTime(2 * 60 * 1000);
+      });
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('24:00');
+      fireEvent.click(screen.getByRole('button', { name: 'RESUME' }));
+      expect(screen.getByRole('button', { name: 'STOP' })).toBeInTheDocument();
+
+      await act(async () => {
+        vi.advanceTimersByTime(24 * 60 * 1000);
+      });
+      expect(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).toHaveTextContent('Time for a break!');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('05:00');
+      expect(play).toHaveBeenCalledTimes(1);
+      fireEvent.click(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' }).querySelector('button')
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(5 * 60 * 1000);
+      });
+      expect(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).toHaveTextContent('Time to lock in!');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent('25:00');
+      expect(play).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByRole('button', { name: 'STOP' }));
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+      expect(timerSection).not.toHaveClass('pomodoro-section-active');
+    } finally {
+      vi.useRealTimers();
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  });
+
   it('renders without crashing when there are no lists or tasks', async () => {
     render(<MyApp />);
 
     expect(
       await screen.findByText('You currently have no task lists')
     ).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary');
+    const upcoming = sidebar.querySelector('.upcoming-box').parentElement;
+    const timer = screen.getByRole('region', { name: 'Pomodoro Timer' });
+    expect(
+      within(timer).getByRole('heading', { name: 'Pomodoro Timer', level: 2 })
+    ).toBeInTheDocument();
+    const lists = sidebar.querySelector('.lists-section').closest('div');
+    expect(
+      upcoming.compareDocumentPosition(timer) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      timer.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows deadline tasks in Upcoming without making them interactive', async () => {

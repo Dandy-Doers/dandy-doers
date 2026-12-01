@@ -175,6 +175,90 @@ tr.drop-target td {
   outline-offset: 2px;
 }
 
+.pomodoro-section-active {
+  width: 294px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #806e8e;
+  border-radius: 14px;
+  background: #4b3f56;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 20%);
+}
+
+.pomodoro-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pomodoro-start-trigger,
+.pomodoro-stop-button {
+  padding: 8px 12px;
+  border: 1px solid #9e8eab;
+  border-radius: 6px;
+  background: #594b65;
+  color: #fffbf2;
+  cursor: pointer;
+}
+
+.pomodoro-start-trigger:hover,
+.pomodoro-start-trigger:focus-visible,
+.pomodoro-stop-button:hover,
+.pomodoro-stop-button:focus-visible {
+  border-color: #ffdf8c;
+  background: #4b3f56;
+}
+
+.pomodoro-start-trigger:focus-visible,
+.pomodoro-stop-button:focus-visible {
+  outline: 2px solid #ffdf8c;
+  outline-offset: 2px;
+}
+
+.pomodoro-clock {
+  color: #ffdf8c;
+  font-family: monospace;
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomodoro-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.pomodoro-pause-button,
+.pomodoro-skip-button {
+  padding: 8px 12px;
+  border: 1px solid #9e8eab;
+  border-radius: 6px;
+  background: #594b65;
+  color: #fffbf2;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.pomodoro-pause-button:hover,
+.pomodoro-pause-button:focus-visible,
+.pomodoro-skip-button:hover,
+.pomodoro-skip-button:focus-visible {
+  border-color: #ffdf8c;
+  background: #4b3f56;
+}
+
+.pomodoro-pause-button:focus-visible,
+.pomodoro-skip-button:focus-visible {
+  outline: 2px solid #ffdf8c;
+  outline-offset: 2px;
+}
+
+.pomodoro-stop-button {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
 .task-details-popup.upcoming-settings-popup {
   position: relative;
   width: 380px;
@@ -253,6 +337,32 @@ tr.drop-target td {
   font-size: 28px;
   line-height: 1;
   cursor: pointer;
+}
+
+.task-details-popup.pomodoro-popup {
+  position: relative;
+  display: flex;
+  width: min(420px, 90vw);
+  height: auto;
+  min-height: 180px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px;
+  overflow: visible;
+  color: #3a3042;
+  text-align: center;
+}
+
+.pomodoro-popup p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.pomodoro-alert-confirm {
+  align-self: center;
 }
 
 @media (max-width: 600px) {

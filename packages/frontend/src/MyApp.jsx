@@ -9,6 +9,7 @@ import SearchBar from './SearchBar';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import Login from './Login';
+import PomodoroTimer from './PomodoroTimer';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
@@ -887,6 +888,8 @@ function MyApp() {
               Select which tasks to show...
             </button>
           </div>
+
+          <PomodoroTimer />
 
           <div>
             <ListSection
