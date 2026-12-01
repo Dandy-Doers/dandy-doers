@@ -89,6 +89,8 @@ function MyApp() {
     localStorage.getItem('token') ?? INVALID_TOKEN
   );
 
+  const tokenRef = useRef(token);
+
   useEffect(() => {
     localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(alertSettings));
   }, [alertSettings]);
@@ -112,6 +114,7 @@ function MyApp() {
 
   function saveToken(newToken) {
     localStorage.setItem('token', newToken);
+    tokenRef.current = newToken;
     setToken(newToken);
   }
 
@@ -126,6 +129,23 @@ function MyApp() {
         Authorization: `Bearer ${token}`,
       };
     }
+  }
+
+  async function authFetch(url, options = {}) {
+    const requestToken = token;
+    const response = await fetch(url, {
+      ...options,
+      headers: addAuthHeader(options.headers),
+    });
+    //stale response from a previous session: ignore it
+    if (tokenRef.current !== requestToken) {
+      return new Promise(() => {});
+    }
+
+    if (response.status === 401 && requestToken !== INVALID_TOKEN) {
+      logout('Your session has expired. Log in again.');
+    }
+    return response;
   }
 
   function loginUser(creds) {
@@ -175,13 +195,13 @@ function MyApp() {
   }
 
   function fetchTasks() {
-    return fetch('http://localhost:8000/tasks', {
+    return authFetch('http://localhost:8000/tasks', {
       headers: addAuthHeader(),
     });
   }
 
   function fetchLists() {
-    return fetch('http://localhost:8000/lists', {
+    return authFetch('http://localhost:8000/lists', {
       headers: addAuthHeader(),
     });
   }
@@ -197,7 +217,7 @@ function MyApp() {
     setIsCreatingList(true);
     setListCreateError('');
     try {
-      const response = await fetch('http://localhost:8000/lists', {
+      const response = await authFetch('http://localhost:8000/lists', {
         method: 'POST',
         headers: addAuthHeader({
           'Content-Type': 'application/json',
@@ -231,7 +251,7 @@ function MyApp() {
     setIsDeletingList(true);
     setListDeleteError('');
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8000/lists/${currentList._id}`,
         { method: 'DELETE', headers: addAuthHeader() }
       );
@@ -289,8 +309,38 @@ function MyApp() {
     }
   };
 
+  function logout(reason = '') {
+    localStorage.removeItem('token');
+    tokenRef.current = INVALID_TOKEN;
+    setToken(INVALID_TOKEN);
+
+    setTasks([]);
+    setLists([]);
+    setArchivedTasks([]);
+    setDeletedTasks([]);
+    setSelectedListId(null);
+    setSelectedTaskId([]);
+
+    setEditingId(null);
+    setTaskDetailsId(null);
+    setIsMoveTaskOpen(false);
+    setIsCreateListOpen(false);
+    setIsDeleteListOpen(false);
+    dismissPopup();
+
+    setIsCreatingList(false);
+    setIsDeletingList(false);
+    setListCreateError('');
+    setListDeleteError('');
+    setListRenameError('');
+    setEditingListId(null);
+    expiredDeadlineRequests.current.clear();
+
+    setMessage(reason);
+  }
+
   function postTask(job) {
-    const promise = fetch('http://localhost:8000/tasks', {
+    const promise = authFetch('http://localhost:8000/tasks', {
       method: 'POST',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -303,7 +353,7 @@ function MyApp() {
   function archiveTask(id) {
     // archives a task with the given id
     console.log('Archive clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(`http://localhost:8000/tasks/${id}/archive`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}/archive`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -339,7 +389,7 @@ function MyApp() {
   function deleteTask(id) {
     // deletes a task with the given id
     console.log('Delete clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(`http://localhost:8000/tasks/${id}/delete`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}/delete`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -379,7 +429,7 @@ function MyApp() {
   function restoreArchivedTask(id) {
     // restores an archived task with the given id
     console.log('Restore clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(
+    const promise = authFetch(
       `http://localhost:8000/tasks/${id}/restore-archived`,
       {
         method: 'PUT',
@@ -413,13 +463,16 @@ function MyApp() {
   function restoreDeletedTask(id) {
     // restores an deleted task with the given id
     console.log('Restore deleted clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(`http://localhost:8000/tasks/${id}/restore-deleted`, {
-      method: 'PUT',
-      headers: addAuthHeader({
-        'Content-type': 'application/json',
-      }),
-      body: JSON.stringify({ deleted: false }),
-    });
+    const promise = authFetch(
+      `http://localhost:8000/tasks/${id}/restore-deleted`,
+      {
+        method: 'PUT',
+        headers: addAuthHeader({
+          'Content-type': 'application/json',
+        }),
+        body: JSON.stringify({ deleted: false }),
+      }
+    );
 
     promise
       .then((response) => {
@@ -443,7 +496,7 @@ function MyApp() {
 
   function removeOneTask(id) {
     // removes a task with the given id
-    const promise = fetch(`http://localhost:8000/tasks/${id}`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
       method: 'DELETE',
       headers: addAuthHeader(),
     });
@@ -470,7 +523,7 @@ function MyApp() {
   ///
   function updateOneTask(id, newEdit) {
     // updates a task's name for given id
-    const promise = fetch(`http://localhost:8000/tasks/${id}`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -507,7 +560,7 @@ function MyApp() {
   async function updateTaskDetails(id, updatedFields) {
     const { deadline, ...taskFields } = updatedFields;
     try {
-      const response = await fetch(`http://localhost:8000/tasks/${id}`, {
+      const response = await authFetch(`http://localhost:8000/tasks/${id}`, {
         method: 'PUT',
         headers: addAuthHeader({
           'Content-type': 'application/json',
@@ -520,7 +573,7 @@ function MyApp() {
 
       let updatedTask = await response.json();
       if (Object.hasOwn(updatedFields, 'deadline')) {
-        const deadlineResponse = await fetch(
+        const deadlineResponse = await authFetch(
           `http://localhost:8000/tasks/${id}/deadline`,
           {
             method: 'PUT',
@@ -571,7 +624,7 @@ function MyApp() {
     }
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8000/tasks/${id}/deadline`,
         {
           method: 'PUT',
@@ -610,7 +663,7 @@ function MyApp() {
 
     setListRenameError('');
     try {
-      const response = await fetch(`http://localhost:8000/lists/${id}`, {
+      const response = await authFetch(`http://localhost:8000/lists/${id}`, {
         method: 'PUT',
         headers: addAuthHeader({
           'Content-Type': 'application/json',
@@ -652,7 +705,7 @@ function MyApp() {
   function moveTaskToList(id, targetListId) {
     if (!currentList || !targetListId) return;
 
-    return fetch(`http://localhost:8000/tasks/${id}/move`, {
+    return authFetch(`http://localhost:8000/tasks/${id}/move`, {
       method: 'PATCH',
       headers: addAuthHeader({
         'Content-Type': 'application/json',
@@ -813,7 +866,7 @@ function MyApp() {
     });
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8000/lists/${currentList._id}/reorder-tasks`,
         {
           method: 'PUT',
@@ -957,6 +1010,16 @@ function MyApp() {
               onClick={openCreateListDialog}
             >
               + Add List
+            </button>
+          </div>
+          <div className="sidebar-footer">
+            <button
+              className="logout-button"
+              type="button"
+              onClick={() => logout()}
+            >
+              <LogoutIcon />
+              Log out
             </button>
           </div>
         </aside>
@@ -1338,6 +1401,20 @@ function TrashIcon() {
         fill="currentColor"
         stroke="currentColor"
         strokeWidth="0.5"
+      />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path
+        d="M14 17V19C14 19.5304 13.7893 20.0391 13.4142 20.4142C13.0391 20.7893 12.5304 21 12 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H12C12.5304 3 13.0391 3.21071 13.4142 3.58579C13.7893 3.96086 14 4.46957 14 5V7M18 9L21 12L18 15M21 12H11"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
