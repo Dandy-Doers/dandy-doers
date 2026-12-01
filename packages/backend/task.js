@@ -36,6 +36,11 @@ const TaskSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    repeat: {
+      type: String,
+      enum: ['never', 'daily', 'weekly'],
+      default: 'never',
+    },
   },
   { collection: 'tasks_list', timestamps: true }
 );

@@ -9,6 +9,8 @@ jest.unstable_mockModule('./task-services.js', () => ({
   addTask: jest.fn(),
   updateTask: jest.fn(),
   updateDeadline: jest.fn(),
+  updateRepeat: jest.fn(),
+  advanceDeadline: jest.fn(),
   reorderTasks: jest.fn(),
   deleteTask: jest.fn(),
   permanentlyDeleteTask: jest.fn(),
@@ -45,6 +47,8 @@ const {
   permanentlyDeleteTask,
   updateTask,
   updateDeadline,
+  updateRepeat,
+  advanceDeadline,
   reorderTasks,
   archiveTask,
   restoreArchivedTask,
@@ -476,6 +480,103 @@ describe('PUT /tasks/:id/deadline', () => {
       'Could not update task deadline: ',
       'Could not update task deadline.'
     );
+  });
+});
+
+describe('PUT /tasks/:id/repeat', () => {
+  it('updates and returns the task repeat value', async () => {
+    const updatedTask = { _id: 'task-1', repeat: 'weekly' };
+    updateRepeat.mockResolvedValueOnce(updatedTask);
+
+    const response = await request(app)
+      .put('/tasks/task-1/repeat')
+      .send({ repeat: 'weekly' });
+
+    expect(updateRepeat).toHaveBeenCalledWith('task-1', 'weekly');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(updatedTask);
+  });
+
+  it('rejects unsupported repeat values', async () => {
+    const response = await request(app)
+      .put('/tasks/task-1/repeat')
+      .send({ repeat: 'monthly' });
+
+    expect(response.status).toBe(400);
+    expect(response.text).toBe('Repeat must be never, daily, or weekly.');
+    expect(updateRepeat).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when the task is not found', async () => {
+    updateRepeat.mockResolvedValueOnce(null);
+
+    const response = await request(app)
+      .put('/tasks/missing-task/repeat')
+      .send({ repeat: 'daily' });
+
+    expect(response.status).toBe(404);
+  });
+
+  it('logs service errors and responds with a generic 500 error', async () => {
+    const error = new Error('Database unavailable');
+    updateRepeat.mockRejectedValueOnce(error);
+    await expectLoggedServerError(
+      request(app)
+        .put('/tasks/task-1/repeat')
+        .send({ repeat: 'daily' }),
+      error,
+      'Could not update task repeat: ',
+      'Could not update task repeat.'
+    );
+  });
+});
+
+describe('PUT /tasks/:id/deadline/advance', () => {
+  it('advances a matching recurring deadline', async () => {
+    const expectedDeadline = '2027-01-15T12:30:00.000Z';
+    const deadline = '2027-01-16T12:30:00.000Z';
+    const updatedTask = { _id: 'task-1', deadline, repeat: 'daily' };
+    advanceDeadline.mockResolvedValueOnce(updatedTask);
+
+    const response = await request(app)
+      .put('/tasks/task-1/deadline/advance')
+      .send({ deadline, expectedDeadline, expectedRepeat: 'daily' });
+
+    expect(advanceDeadline).toHaveBeenCalledWith(
+      'task-1',
+      new Date(expectedDeadline),
+      'daily',
+      new Date(deadline)
+    );
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(updatedTask);
+  });
+
+  it('rejects invalid recurring deadline updates', async () => {
+    const response = await request(app)
+      .put('/tasks/task-1/deadline/advance')
+      .send({
+        deadline: '2027-01-16T12:30:00.000Z',
+        expectedDeadline: '2027-01-15T12:30:00.000Z',
+        expectedRepeat: 'never',
+      });
+
+    expect(response.status).toBe(400);
+    expect(advanceDeadline).not.toHaveBeenCalled();
+  });
+
+  it('returns a conflict if the task changed before advancement', async () => {
+    advanceDeadline.mockResolvedValueOnce(null);
+
+    const response = await request(app)
+      .put('/tasks/task-1/deadline/advance')
+      .send({
+        deadline: '2027-01-16T12:30:00.000Z',
+        expectedDeadline: '2027-01-15T12:30:00.000Z',
+        expectedRepeat: 'daily',
+      });
+
+    expect(response.status).toBe(409);
   });
 });
 
