@@ -2241,6 +2241,46 @@ describe('TaskDetails component', () => {
     }
   });
 
+  it('passes the repeat setting when a deadline expires in task details', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-01-15T10:01:00.000Z'));
+      const deadline = '2027-01-15T10:00:00.000Z';
+      const clearExpiredDeadline = vi.fn();
+
+      render(
+        <TaskDetails
+          task={{ ...activeTask, deadline, repeat: 'weekly' }}
+          saveTaskDetails={vi.fn()}
+          clearExpiredDeadline={clearExpiredDeadline}
+          closeTaskDetails={vi.fn()}
+        />
+      );
+
+      expect(clearExpiredDeadline).toHaveBeenCalledWith(
+        activeTask._id,
+        deadline,
+        'weekly'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops clicks on the countdown from reaching its parent', () => {
+    const onParentClick = vi.fn();
+    const deadline = new Date(Date.now() + 60_000).toISOString();
+    render(
+      <div onClick={onParentClick}>
+        <DeadlineCountdown deadline={deadline} />
+      </div>
+    );
+
+    fireEvent.click(screen.getByText(/Due in/));
+
+    expect(onParentClick).not.toHaveBeenCalled();
+  });
+
   it('unchecks the deadline and hides its controls when the task deadline clears', () => {
     const props = {
       task: { ...activeTask, deadline: '2027-01-15T12:30:00.000Z' },

@@ -434,6 +434,14 @@ describe('PUT /tasks/:id/deadline', () => {
     expect(response.body.deadline).toBeNull();
   });
 
+  it('rejects a request without a deadline field', async () => {
+    const response = await request(app).put('/tasks/task-1/deadline');
+
+    expect(response.status).toBe(400);
+    expect(response.text).toBe('A valid deadline timestamp is required.');
+    expect(updateDeadline).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid and past deadlines', async () => {
     const nonStringResponse = await request(app)
       .put('/tasks/task-1/deadline')
@@ -507,6 +515,14 @@ describe('PUT /tasks/:id/repeat', () => {
     expect(updateRepeat).not.toHaveBeenCalled();
   });
 
+  it('rejects a request without a repeat value', async () => {
+    const response = await request(app).put('/tasks/task-1/repeat');
+
+    expect(response.status).toBe(400);
+    expect(response.text).toBe('Repeat must be never, daily, or weekly.');
+    expect(updateRepeat).not.toHaveBeenCalled();
+  });
+
   it('returns 404 when the task is not found', async () => {
     updateRepeat.mockResolvedValueOnce(null);
 
@@ -563,6 +579,55 @@ describe('PUT /tasks/:id/deadline/advance', () => {
     expect(advanceDeadline).not.toHaveBeenCalled();
   });
 
+  it('rejects a request without recurring deadline fields', async () => {
+    const response = await request(app).put(
+      '/tasks/task-1/deadline/advance'
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.text).toBe(
+      'A valid recurring deadline update is required.'
+    );
+    expect(advanceDeadline).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid deadline timestamps', async () => {
+    const futureDeadline = new Date(Date.now() + 60_000).toISOString();
+    const validExpectedDeadline = new Date(Date.now() - 60_000).toISOString();
+    const invalidDeadlineResponse = await request(app)
+      .put('/tasks/task-1/deadline/advance')
+      .send({
+        deadline: 'not-a-date',
+        expectedDeadline: validExpectedDeadline,
+        expectedRepeat: 'daily',
+      });
+    const invalidExpectedDeadlineResponse = await request(app)
+      .put('/tasks/task-1/deadline/advance')
+      .send({
+        deadline: futureDeadline,
+        expectedDeadline: 'not-a-date',
+        expectedRepeat: 'daily',
+      });
+
+    expect(invalidDeadlineResponse.status).toBe(400);
+    expect(invalidExpectedDeadlineResponse.status).toBe(400);
+    expect(advanceDeadline).not.toHaveBeenCalled();
+  });
+
+  it('rejects a recurring deadline that is not in the future', async () => {
+    const response = await request(app)
+      .put('/tasks/task-1/deadline/advance')
+      .send({
+        deadline: '2000-01-16T12:30:00.000Z',
+        expectedDeadline: '2000-01-15T12:30:00.000Z',
+        expectedRepeat: 'daily',
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.text).toBe('The deadline must be in the future.');
+    expect(advanceDeadline).not.toHaveBeenCalled();
+  });
+
   it('returns a conflict if the task changed before advancement', async () => {
     advanceDeadline.mockResolvedValueOnce(null);
 
@@ -575,6 +640,24 @@ describe('PUT /tasks/:id/deadline/advance', () => {
       });
 
     expect(response.status).toBe(409);
+  });
+
+  it('logs service errors and responds with a generic 500 error', async () => {
+    const error = new Error('Database unavailable');
+    const deadline = new Date(Date.now() + 60_000).toISOString();
+    advanceDeadline.mockRejectedValueOnce(error);
+    await expectLoggedServerError(
+      request(app)
+        .put('/tasks/task-1/deadline/advance')
+        .send({
+          deadline,
+          expectedDeadline: '2027-01-15T12:30:00.000Z',
+          expectedRepeat: 'daily',
+        }),
+      error,
+      'Could not advance task deadline: ',
+      'Could not advance task deadline.'
+    );
   });
 });
 
