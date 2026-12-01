@@ -9,6 +9,13 @@ import SearchBar from './SearchBar';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import Login from './Login';
+import PomodoroTimer from './PomodoroTimer';
+import AlertVolumeSettings from './AlertVolumeSettings';
+import {
+  ALERT_SETTINGS_KEY,
+  playAlertSound,
+  readAlertSettings,
+} from './AlertSounds';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
@@ -40,6 +47,9 @@ function MyApp() {
   const [isCreateListOpen, setIsCreateListOpen] = useState(false);
   const [isUpcomingSettingsOpen, setIsUpcomingSettingsOpen] = useState(false);
   const [upcomingSettings, setUpcomingSettings] = useState(getUpcomingSettings);
+  const [isAlertVolumeSettingsOpen, setIsAlertVolumeSettingsOpen] =
+    useState(false);
+  const [alertSettings, setAlertSettings] = useState(readAlertSettings);
   const [upcomingClock, setUpcomingClock] = useState(null);
   const [upcomingDraftMode, setUpcomingDraftMode] = useState(
     upcomingSettings.mode
@@ -61,7 +71,9 @@ function MyApp() {
 
   //starts as null then wehn user clicks the edit icon set taskDetailsId to the task's id
   const [taskDetailsId, setTaskDetailsId] = useState(null);
+  const [dueTaskQueue, setDueTaskQueue] = useState([]);
   const expiredDeadlineRequests = useRef(new Set());
+  const expiredDeadlineAlerts = useRef(new Set());
 
   const [archivedTasks, setArchivedTasks] = useState([]);
 
@@ -76,6 +88,10 @@ function MyApp() {
   const [token, setToken] = useState(
     localStorage.getItem('token') ?? INVALID_TOKEN
   );
+
+  useEffect(() => {
+    localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(alertSettings));
+  }, [alertSettings]);
 
   useEffect(() => {
     const hasSelectedPeriod =
@@ -532,9 +548,27 @@ function MyApp() {
     }
   }
 
-  async function clearExpiredDeadline(id, expiredDeadline) {
+  async function clearExpiredDeadline(id, expiredDeadline, taskName) {
     if (expiredDeadlineRequests.current.has(id)) return;
     expiredDeadlineRequests.current.add(id);
+
+    const alertKey = `${id}:${expiredDeadline}`;
+    if (!expiredDeadlineAlerts.current.has(alertKey)) {
+      expiredDeadlineAlerts.current.add(alertKey);
+      playAlertSound(alertSettings.taskDeadline, 'task deadline');
+      const dueTask = tasks.find((task) => String(task._id) === String(id));
+      const dueList = lists.find(
+        (list) => String(list._id) === String(dueTask?.listId)
+      );
+      setDueTaskQueue((currentQueue) => [
+        ...currentQueue,
+        {
+          id,
+          name: dueTask?.name ?? taskName ?? 'Untitled task',
+          listName: dueList?.name ?? 'Unknown list',
+        },
+      ]);
+    }
 
     try {
       const response = await fetch(
@@ -735,6 +769,13 @@ function MyApp() {
     setIsUpcomingSettingsOpen(false);
   }
 
+  function updateAlertSettings(alertType, nextSettings) {
+    setAlertSettings((currentSettings) => ({
+      ...currentSettings,
+      [alertType]: nextSettings,
+    }));
+  }
+
   const isUpcomingPeriodValid =
     Number.isInteger(Number(upcomingDraftDays)) &&
     Number(upcomingDraftDays) >= 1 &&
@@ -869,7 +910,11 @@ function MyApp() {
                             deadline={task.deadline}
                             className="task-deadline-countdown task-deadline-countdown-list"
                             onExpire={() =>
-                              clearExpiredDeadline(task._id, task.deadline)
+                              clearExpiredDeadline(
+                                task._id,
+                                task.deadline,
+                                task.name
+                              )
                             }
                           />
                         </td>
@@ -885,6 +930,17 @@ function MyApp() {
               onClick={openUpcomingSettings}
             >
               Select which tasks to show...
+            </button>
+          </div>
+
+          <div className="pomodoro-sidebar-controls">
+            <PomodoroTimer alertSettings={alertSettings.pomodoro} />
+            <button
+              className="upcoming-settings-trigger alert-volume-settings-trigger"
+              type="button"
+              onClick={() => setIsAlertVolumeSettingsOpen(true)}
+            >
+              Alert Volume Settings
             </button>
           </div>
 
@@ -1110,6 +1166,14 @@ function MyApp() {
         </div>
       )}
 
+      {isAlertVolumeSettingsOpen && (
+        <AlertVolumeSettings
+          settings={alertSettings}
+          onChange={updateAlertSettings}
+          onClose={() => setIsAlertVolumeSettingsOpen(false)}
+        />
+      )}
+
       <dialog
         ref={createListDialogRef}
         className="list-dialog"
@@ -1212,6 +1276,31 @@ function MyApp() {
           clearExpiredDeadline={clearExpiredDeadline}
           closeTaskDetails={() => setTaskDetailsId(null)}
         />
+      )}
+
+      {dueTaskQueue.length > 0 && (
+        <div className="task-details-bg">
+          <section
+            className="task-details-popup pomodoro-popup task-due-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="task-due-message"
+          >
+            <p id="task-due-message">
+              The task {dueTaskQueue[0].name} from the list{' '}
+              {dueTaskQueue[0].listName} is due.
+            </p>
+            <button
+              className="upcoming-settings-apply pomodoro-alert-confirm"
+              type="button"
+              onClick={() =>
+                setDueTaskQueue((currentQueue) => currentQueue.slice(1))
+              }
+            >
+              OK
+            </button>
+          </section>
+        </div>
       )}
     </>
   );

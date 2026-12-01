@@ -26,6 +26,7 @@ import Table from './Table';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import TagIndicator from './TagIndicator';
+import PomodoroTimer from './PomodoroTimer';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -186,12 +187,213 @@ if (typeof HTMLDialogElement.prototype.close !== 'function') {
 //Tests
 //Rendering
 describe('rendering', () => {
+  it('starts, cancels, and cycles the Pomodoro timer with alerts', async () => {
+    const originalAudio = globalThis.Audio;
+    const play = vi.fn().mockResolvedValue(undefined);
+    const audioInstances = [];
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
+    vi.useFakeTimers();
+
+    try {
+      render(
+        <PomodoroTimer alertSettings={{ sound: 'minitune3', volume: 32 }} />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      const setupDialog = screen.getByRole('dialog', {
+        name: 'Start Pomodoro timer',
+      });
+      expect(setupDialog).toHaveTextContent(
+        'Pomodoro is a time management method where you do focused work for 25 minutes, take a break for 5 minutes, and repeat.'
+      );
+      fireEvent.click(
+        within(setupDialog).getByRole('button', {
+          name: 'Close Pomodoro setup',
+        })
+      );
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(
+        screen.getByRole('dialog', { name: 'Start Pomodoro timer' })
+          .parentElement
+      );
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(
+        within(
+          screen.getByRole('dialog', { name: 'Start Pomodoro timer' })
+        ).getByRole('button', { name: 'Start!' })
+      );
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      const timerSection = screen.getByRole('region', {
+        name: 'Pomodoro Timer',
+      });
+      expect(timerSection).toHaveClass('pomodoro-section-active');
+      expect(
+        screen.getAllByRole('button').map((button) => button.textContent)
+      ).toEqual(['PAUSE', 'STOP', 'SKIP']);
+      fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '05:00'
+      );
+      expect(play).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      expect(play).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(60 * 1000);
+      });
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '24:00'
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }));
+      await act(async () => {
+        vi.advanceTimersByTime(2 * 60 * 1000);
+      });
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '24:00'
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'RESUME' }));
+      expect(screen.getByRole('button', { name: 'STOP' })).toBeInTheDocument();
+
+      await act(async () => {
+        vi.advanceTimersByTime(24 * 60 * 1000);
+      });
+      expect(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).toHaveTextContent('Time for a break!');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '05:00'
+      );
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(audioInstances[0].volume).toBe(0.32);
+      fireEvent.click(
+        screen
+          .getByRole('dialog', { name: 'Pomodoro phase complete' })
+          .querySelector('button')
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(5 * 60 * 1000);
+      });
+      expect(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).toHaveTextContent('Time to lock in!');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      expect(play).toHaveBeenCalledTimes(2);
+      expect(audioInstances[1].volume).toBe(0.32);
+      fireEvent.click(screen.getByRole('button', { name: 'STOP' }));
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+      expect(timerSection).not.toHaveClass('pomodoro-section-active');
+    } finally {
+      vi.useRealTimers();
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  });
+
+  it('lets users select and preview separate alert sounds and volumes', async () => {
+    const originalFetch = fetch;
+    const originalSettings = localStorage.getItem('alertVolumeSettings');
+    localStorage.removeItem('alertVolumeSettings');
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
+    const pauseSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    installApi();
+
+    try {
+      await openApp();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Alert Volume Settings' })
+      );
+
+      const dialog = screen.getByRole('dialog', {
+        name: 'Alert Volume Settings',
+      });
+      expect(
+        within(dialog).getByRole('heading', { name: 'Task Deadline Alert' })
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('heading', { name: 'Pomodoro Timer Alert' })
+      ).toBeInTheDocument();
+
+      const soundSelect = within(dialog).getByRole('combobox', {
+        name: 'Task Deadline Alert sound',
+      });
+      expect(within(soundSelect).getAllByRole('option')).toHaveLength(5);
+      await userEvent.selectOptions(soundSelect, 'minitune3');
+
+      const volumeSlider = within(dialog).getByRole('slider', {
+        name: 'Task Deadline Alert volume',
+      });
+      fireEvent.pointerDown(volumeSlider);
+      expect(playSpy).toHaveBeenCalledTimes(1);
+      expect(dialog.querySelector('audio')).toHaveProperty('loop', true);
+      fireEvent.change(volumeSlider, { target: { value: '35' } });
+      expect(volumeSlider).toHaveValue('35');
+      expect(dialog.querySelector('audio').volume).toBe(0.35);
+      fireEvent.pointerUp(window);
+      expect(pauseSpy).toHaveBeenCalled();
+
+      await waitFor(() => {
+        expect(JSON.parse(localStorage.getItem('alertVolumeSettings'))).toEqual(
+          {
+            taskDeadline: { sound: 'minitune3', volume: 35 },
+            pomodoro: { sound: 'minitune1', volume: 50 },
+          }
+        );
+      });
+    } finally {
+      vi.stubGlobal('fetch', originalFetch);
+      playSpy.mockRestore();
+      pauseSpy.mockRestore();
+      if (originalSettings === null) {
+        localStorage.removeItem('alertVolumeSettings');
+      } else {
+        localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
+  });
+
   it('renders without crashing when there are no lists or tasks', async () => {
     render(<MyApp />);
 
     expect(
       await screen.findByText('You currently have no task lists')
     ).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary');
+    const upcoming = sidebar.querySelector('.upcoming-box').parentElement;
+    const timer = screen.getByRole('region', { name: 'Pomodoro Timer' });
+    expect(
+      within(timer).getByRole('heading', { name: 'Pomodoro Timer', level: 2 })
+    ).toBeInTheDocument();
+    const lists = sidebar.querySelector('.lists-section').closest('div');
+    expect(
+      upcoming.compareDocumentPosition(timer) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      timer.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows deadline tasks in Upcoming without making them interactive', async () => {
@@ -3465,6 +3667,25 @@ describe('taskDetails', () => {
 
   it('clears an expired deadline and unchecks it in the details popup', async () => {
     const user = userEvent.setup();
+    const originalAudio = globalThis.Audio;
+    const originalSettings = localStorage.getItem('alertVolumeSettings');
+    const play = vi.fn().mockResolvedValue(undefined);
+    const audioInstances = [];
+    localStorage.setItem(
+      'alertVolumeSettings',
+      JSON.stringify({
+        taskDeadline: { sound: 'minitune4', volume: 27 },
+        pomodoro: { sound: 'minitune1', volume: 50 },
+      })
+    );
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio(source) {
+        this.source = source;
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
     const expiredTask = {
       ...activeTask,
       deadline: '2000-01-01T00:00:00.000Z',
@@ -3474,23 +3695,43 @@ describe('taskDetails', () => {
       jsonResponse({ ...expiredTask, deadline: null })
     );
 
-    await openApp();
+    try {
+      await openApp();
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:8000/tasks/task-1/deadline',
-        expect.objectContaining({
-          method: 'PUT',
-          body: JSON.stringify({ deadline: null }),
-        })
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:8000/tasks/task-1/deadline',
+          expect.objectContaining({
+            method: 'PUT',
+            body: JSON.stringify({ deadline: null }),
+          })
+        );
+      });
+      await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+      expect(audioInstances[0].volume).toBe(0.27);
+      expect(audioInstances[0].source).toBeTruthy();
+      const dueAlert = screen.getByRole('dialog', {
+        name: 'The task Homework from the list School is due.',
+      });
+      expect(dueAlert).toBeInTheDocument();
+      await user.click(within(dueAlert).getByRole('button', { name: 'OK' }));
+      expect(dueAlert).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole('button', { name: 'Open task details' })
       );
-    });
-    await user.click(screen.getByRole('button', { name: 'Open task details' }));
 
-    expect(
-      screen.getByRole('checkbox', { name: 'Set deadline?' })
-    ).not.toBeChecked();
-    expect(screen.queryByLabelText('Date Due')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('checkbox', { name: 'Set deadline?' })
+      ).not.toBeChecked();
+      expect(screen.queryByLabelText('Date Due')).not.toBeInTheDocument();
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      if (originalSettings === null) {
+        localStorage.removeItem('alertVolumeSettings');
+      } else {
+        localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
   });
 
   it('saves the deadline through the deadline endpoint', async () => {
