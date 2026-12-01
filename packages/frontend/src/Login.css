@@ -1,0 +1,127 @@
+/* main page - cream bg, centered login card */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #fffbf2;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* main login card */
+.login-card {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(58, 48, 66, 0.14);
+  zoom: 1.25;
+}
+
+.login-card .login-title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  color: #3a3042;
+}
+
+.login-card .login-tagline {
+  margin: 0 0 20px;
+  font-size: 12px;
+  text-align: center;
+  color: #8a8190;
+}
+
+.login-card .login-message {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b3402f;
+}
+
+.login-card label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3a3042;
+}
+
+.login-card input[type='text'],
+.login-card input[type='password'] {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border: 1px solid #e3dccb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #3a3042;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+}
+
+.login-card input[type='text']:focus,
+.login-card input[type='password']:focus {
+  outline: none;
+  border-color: #ffdf8c;
+  box-shadow: 0 0 0 3px rgba(255, 223, 140, 0.5);
+}
+
+/* yellow button */
+.login-card .login-submit,
+.login-card .login-submit:hover,
+.login-card .login-submit:focus,
+.login-card .login-submit:active {
+  margin-top: 16px;
+  padding: 10px 0;
+  border: none;
+  border-radius: 8px;
+  background: #ffdf8c;
+  color: #3a3042;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-card .login-submit:hover {
+  background: #ffd36a;
+}
+
+.login-card .login-submit:focus-visible {
+  outline: 2px solid #3a3042;
+  outline-offset: 2px;
+}
+
+/* Sign up row */
+.login-card .login-switch-text {
+  margin: 14px 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: #8a8190;
+}
+
+.login-card .login-switch-button,
+.login-card .login-switch-button:hover,
+.login-card .login-switch-button:focus,
+.login-card .login-switch-button:active {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #3a3042;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: 4px;
+}
