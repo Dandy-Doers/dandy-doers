@@ -6792,3 +6792,67 @@ describe('TagIndicator', () => {
     expect(noField).toBeEmptyDOMElement();
   });
 });
+
+describe('logout', () => {
+  it('returns to the login screen and clears the save token', async () => {
+    const user = userEvent.setup();
+    installApi({ tasks: [activeTask] });
+    await openApp();
+    expect(
+      await screen.findByRole('cell', { name: 'Homework' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /log out/i }));
+    expect(screen.getByRole('button', { name: 'Log In' })).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(screen.queryByRole('cell', { name: 'Homework' })).toBeNull();
+  });
+
+  it('logs out with a message when the server rejects the token', async () => {
+    const { routes } = installApi({ tasks: [activeTask] });
+    routes.set('GET http://localhost:8000/tasks', () => jsonResponse({}, 401));
+
+    render(<MyApp />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your session has expired.'
+    );
+    expect(localStorage.getItem('token')).toBeNull();
+  });
+
+  it('ignores a resonse from previous session after switching users', async () => {
+    const user = userEvent.setup();
+    const { routes } = installApi({ tasks: [activeTask] });
+    let resolvePost;
+    routes.set(
+      'POST http://localhost:8000/tasks',
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        })
+    );
+    routes.set('POST http://localhost:8000/login', () =>
+      jsonResponse({ token: 'token-b' })
+    );
+
+    await openApp();
+    await user.type(screen.getByLabelText('Task'), 'Late task');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(resolvePost).toBeDefined());
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.type(await screen.findByLabelText('Username'), 'userB');
+    await user.type(screen.getByLabelText('Password'), 'pw');
+    await user.click(screen.getByRole('button', { name: 'Log In' }));
+    await screen.findByRole('heading', { name: list.name });
+
+    await act(async () => {
+      resolvePost(
+        jsonResponse({ _id: 'late', name: 'Late task', listId: list._id }, 201)
+      );
+    });
+
+    expect(screen.queryByRole('cell', { name: 'Late task' })).toBeNull();
+    expect(localStorage.getItem('token')).toBe('token-b');
+  });
+});

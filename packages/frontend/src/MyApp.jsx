@@ -121,11 +121,12 @@ function MyApp() {
       ...options,
       headers: addAuthHeader(options.headers),
     });
-    if (
-      response.status === 401 &&
-      requestToken !== INVALID_TOKEN &&
-      tokenRef.current === requestToken
-    ) {
+    //stale response from a previous session: ignore it
+    if (tokenRef.current !== requestToken) {
+      return new Promise(() => {});
+    }
+
+    if (response.status === 401 && requestToken !== INVALID_TOKEN) {
       logout('Your session has expired. Log in again.');
     }
     return response;
@@ -310,6 +311,14 @@ function MyApp() {
     setIsCreateListOpen(false);
     setIsDeleteListOpen(false);
     dismissPopup();
+
+    setIsCreatingList(false);
+    setIsDeletingList(false);
+    setListCreateError('');
+    setListDeleteError('');
+    setListRenameError('');
+    setEditingListId(null);
+    expiredDeadlineRequests.current.clear();
 
     setMessage(reason);
   }
