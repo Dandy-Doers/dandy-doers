@@ -3873,7 +3873,9 @@ describe('taskDetails', () => {
       within(detailsDialog).getByLabelText('Deadline AM or PM'),
       'PM'
     );
-    await user.click(within(detailsDialog).getByRole('button', { name: 'Weekly' }));
+    await user.click(
+      within(detailsDialog).getByRole('button', { name: 'Weekly' })
+    );
     await user.click(
       within(detailsDialog).getByRole('button', { name: 'Save' })
     );

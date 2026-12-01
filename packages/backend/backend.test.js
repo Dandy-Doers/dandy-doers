@@ -521,9 +521,7 @@ describe('PUT /tasks/:id/repeat', () => {
     const error = new Error('Database unavailable');
     updateRepeat.mockRejectedValueOnce(error);
     await expectLoggedServerError(
-      request(app)
-        .put('/tasks/task-1/repeat')
-        .send({ repeat: 'daily' }),
+      request(app).put('/tasks/task-1/repeat').send({ repeat: 'daily' }),
       error,
       'Could not update task repeat: ',
       'Could not update task repeat.'

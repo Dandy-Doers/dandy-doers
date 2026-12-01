@@ -347,7 +347,9 @@ app.put('/tasks/:id/deadline/advance', (req, res) => {
     typeof expectedDeadline !== 'string' ||
     !['daily', 'weekly'].includes(expectedRepeat)
   ) {
-    return res.status(400).send('A valid recurring deadline update is required.');
+    return res
+      .status(400)
+      .send('A valid recurring deadline update is required.');
   }
 
   const deadlineDate = new Date(deadline);
@@ -356,7 +358,9 @@ app.put('/tasks/:id/deadline/advance', (req, res) => {
     Number.isNaN(deadlineDate.getTime()) ||
     Number.isNaN(expectedDeadlineDate.getTime())
   ) {
-    return res.status(400).send('A valid recurring deadline update is required.');
+    return res
+      .status(400)
+      .send('A valid recurring deadline update is required.');
   }
   if (deadlineDate.getTime() <= Date.now()) {
     return res.status(400).send('The deadline must be in the future.');
