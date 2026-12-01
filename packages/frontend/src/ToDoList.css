@@ -86,6 +86,11 @@ tr.drop-target td {
   cursor: pointer;
 }
 
+.sidebar .user-list-select {
+  display: block;
+  width: 294px;
+}
+
 .user-list-select:focus {
   background: #594b65;
   color: #fffbf2;
@@ -160,7 +165,7 @@ tr.drop-target td {
   width: 294px;
   max-width: 100%;
   box-sizing: border-box;
-  margin-top: 8px;
+  margin-top: 20px;
   padding: 6px 10px;
   border: 1px solid #9e8eab;
   border-radius: 6px;
@@ -190,6 +195,16 @@ tr.drop-target td {
   border-radius: 14px;
   background: #4b3f56;
   box-shadow: 0 8px 20px rgb(0 0 0 / 20%);
+}
+
+.pomodoro-sidebar-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pomodoro-sidebar-controls .alert-volume-settings-trigger {
+  margin-top: 0;
 }
 
 .pomodoro-timer {
@@ -455,7 +470,8 @@ tr.drop-target td {
 
 .add-list-button {
   display: flex;
-  width: 261px;
+  width: 294px;
+  max-width: 100%;
   padding: 12px;
   margin-top: 20px;
   justify-content: center;
