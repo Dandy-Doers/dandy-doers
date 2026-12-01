@@ -2260,7 +2260,8 @@ describe('TaskDetails component', () => {
       expect(clearExpiredDeadline).toHaveBeenCalledWith(
         activeTask._id,
         deadline,
-        'weekly'
+        'weekly',
+        activeTask.name
       );
     } finally {
       vi.useRealTimers();
