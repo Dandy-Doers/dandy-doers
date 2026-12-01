@@ -24,7 +24,7 @@ tr.drop-target td {
 .sidebar {
   grid-area: sidebar;
   background: #3a3042;
-  border-radius: 0 30px 30px 0;
+  border-radius: 0;
   padding: 40px 30px;
   box-sizing: border-box;
   display: flex;
