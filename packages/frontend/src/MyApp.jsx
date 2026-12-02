@@ -74,6 +74,7 @@ function MyApp() {
   //starts as null, when user clicks set EditingId to the task's id
   const [editingId, setEditingId] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState([]);
+  const [isBulkMode, setIsBulkMode] = useState(false);
 
   //starts as null then wehn user clicks the edit icon set taskDetailsId to the task's id
   const [taskDetailsId, setTaskDetailsId] = useState(null);
@@ -301,6 +302,7 @@ function MyApp() {
       setDeletedTasks([]);
       setSelectedListId(null);
       setSelectedTaskId([]);
+      setIsBulkMode(false);
 
       setEditingId(null);
       setTaskDetailsId(null);
@@ -580,6 +582,13 @@ function MyApp() {
     } catch (error) {
       console.log(error);
     }
+  }
+
+  function toggleBulkMode() {
+    if (isBulkMode) {
+      setSelectedTaskId([]);
+    }
+    setIsBulkMode(!isBulkMode);
   }
 
   function removeOneTask(id) {
@@ -1242,6 +1251,8 @@ function MyApp() {
                     selectedListId={selectedListId}
                     moveTaskToList={moveTaskToList}
                     setTaskCompleted={setTaskCompleted}
+                    isBulkMode={isBulkMode}
+                    toggleBulkMode={toggleBulkMode}
                   />
                 )}
                 <Form handleSubmit={updateList} />

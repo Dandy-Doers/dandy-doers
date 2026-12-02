@@ -9,23 +9,27 @@ function TableHeader(props) {
   return (
     <thead>
       <tr>
-        <th className="task-complete-cell"></th>
-        <th className="task-checkbox-cell">
-          <label htmlFor="select-all">
-            <input
-              type="checkbox"
-              id="select-all"
-              checked={selectAll}
-              onChange={(event) => {
-                if (event.target.checked) {
-                  props.setSelectedTaskId(props.taskData.map((row) => row._id));
-                } else {
-                  props.setSelectedTaskId([]);
-                }
-              }}
-            ></input>
-          </label>
-        </th>
+        {!props.isBulkMode && <th className="task-complete-cell"></th>}
+        {props.isBulkMode && (
+          <th className="task-checkbox-cell">
+            <label htmlFor="select-all">
+              <input
+                type="checkbox"
+                id="select-all"
+                checked={selectAll}
+                onChange={(event) => {
+                  if (event.target.checked) {
+                    props.setSelectedTaskId(
+                      props.taskData.map((row) => row._id)
+                    );
+                  } else {
+                    props.setSelectedTaskId([]);
+                  }
+                }}
+              ></input>
+            </label>
+          </th>
+        )}
         <th>Task</th>
       </tr>
     </thead>
@@ -201,37 +205,44 @@ function TableBody(props) {
           setDropTargetId(null);
         }}
       >
-        <td className="task-complete-cell">
-          <button
-            type="button"
-            className={`task-complete-button ${
-              row.completed ? 'is-completed' : ''
-            }`}
-            aria-label="Complete task"
-            aria-pressed={Boolean(row.completed)}
-            onClick={() => props.setTaskCompleted(row._id, !row.completed)}
-          >
-            {row.completed && <CheckIcon />}
-          </button>
-        </td>
-        <td className="task-checkbox-cell">
-          <label htmlFor={`checkbox-${row._id}`}>
-            <input
-              type="checkbox"
-              id={`checkbox-${row._id}`}
-              checked={props.selectedTaskId.includes(row._id)}
-              onChange={(event) => {
-                if (event.target.checked) {
-                  props.setSelectedTaskId((previous) => [...previous, row._id]);
-                } else {
-                  props.setSelectedTaskId((previous) =>
-                    previous.filter((id) => id !== row._id)
-                  );
-                }
-              }}
-            ></input>
-          </label>
-        </td>
+        {!props.isBulkMode && (
+          <td className="task-complete-cell">
+            <button
+              type="button"
+              className={`task-complete-button ${
+                row.completed ? 'is-completed' : ''
+              }`}
+              aria-label="Complete task"
+              aria-pressed={Boolean(row.completed)}
+              onClick={() => props.setTaskCompleted(row._id, !row.completed)}
+            >
+              {row.completed && <CheckIcon />}
+            </button>
+          </td>
+        )}
+        {props.isBulkMode && (
+          <td className="task-checkbox-cell">
+            <label htmlFor={`checkbox-${row._id}`}>
+              <input
+                type="checkbox"
+                id={`checkbox-${row._id}`}
+                checked={props.selectedTaskId.includes(row._id)}
+                onChange={(event) => {
+                  if (event.target.checked) {
+                    props.setSelectedTaskId((previous) => [
+                      ...previous,
+                      row._id,
+                    ]);
+                  } else {
+                    props.setSelectedTaskId((previous) =>
+                      previous.filter((id) => id !== row._id)
+                    );
+                  }
+                }}
+              ></input>
+            </label>
+          </td>
+        )}
         <td onClick={() => props.setEditingId(row._id)}>
           {(() => {
             if (isEditing) {
@@ -322,7 +333,7 @@ function TableBody(props) {
         setDropTargetId(null);
       }}
     >
-      <td colSpan="4"></td>
+      <td colSpan="3"></td>
     </tr>
   );
   return (
@@ -336,22 +347,36 @@ function TableBody(props) {
 function Table(props) {
   return (
     <>
-      <BulkActions
-        selectedTaskId={props.selectedTaskId}
-        archiveTask={props.archiveTask}
-        removeTask={props.removeTask}
-        isMoveTaskOpen={props.isMoveTaskOpen}
-        setIsMoveTaskOpen={props.setIsMoveTaskOpen}
-        lists={props.lists}
-        setSelectedTaskId={props.setSelectedTaskId}
-        selectedListId={props.selectedListId}
-        moveTaskToList={props.moveTaskToList}
-      />
+      <div className="bulk-toggle-row">
+        <button
+          type="button"
+          className="bulk-toggle-button"
+          aria-pressed={props.isBulkMode}
+          onClick={props.toggleBulkMode}
+        >
+          Bulk Select
+        </button>
+      </div>
+      {props.isBulkMode && (
+        <BulkActions
+          selectedTaskId={props.selectedTaskId}
+          archiveTask={props.archiveTask}
+          removeTask={props.removeTask}
+          isMoveTaskOpen={props.isMoveTaskOpen}
+          setIsMoveTaskOpen={props.setIsMoveTaskOpen}
+          lists={props.lists}
+          setSelectedTaskId={props.setSelectedTaskId}
+          selectedListId={props.selectedListId}
+          moveTaskToList={props.moveTaskToList}
+        />
+      )}
+
       <table>
         <TableHeader
           taskData={props.taskData}
           selectedTaskId={props.selectedTaskId}
           setSelectedTaskId={props.setSelectedTaskId}
+          isBulkMode={props.isBulkMode}
         />
         <TableBody
           taskData={props.taskData}
@@ -367,6 +392,7 @@ function Table(props) {
           setEditingId={props.setEditingId}
           setTaskDetailsId={props.setTaskDetailsId}
           setTaskCompleted={props.setTaskCompleted}
+          isBulkMode={props.isBulkMode}
         />
       </table>
     </>

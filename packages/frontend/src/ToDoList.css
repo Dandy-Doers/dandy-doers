@@ -1768,3 +1768,45 @@ input.search-bar {
   text-decoration: underline;
   border: none;
 }
+
+/* bulk select toggle */
+.bulk-toggle-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+
+.bulk-toggle-button,
+.bulk-toggle-button:hover,
+.bulk-toggle-button:focus,
+.bulk-toggle-button:active {
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid #9e8eab;
+  border-radius: 999px;
+  background: #fff;
+  color: #3a3042;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.bulk-toggle-button:hover {
+  border-color: #594b65;
+}
+
+.bulk-toggle-button[aria-pressed='true'],
+.bulk-toggle-button[aria-pressed='true']:hover,
+.bulk-toggle-button[aria-pressed='true']:focus,
+.bulk-toggle-button[aria-pressed='true']:active {
+  border-color: #3a3042;
+  background: #3a3042;
+  color: #fffbf2;
+}
+
+.bulk-toggle-button:focus-visible {
+  outline: 2px solid #9e8eab;
+  outline-offset: 2px;
+}
