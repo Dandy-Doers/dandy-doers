@@ -91,11 +91,23 @@ function MyApp() {
   const popupTimeout = useRef(null);
   const [popupTaskId, setPopupTaskId] = useState(null);
 
+  const [savedColorTheme, setSavedColorTheme] = useState(
+    () => localStorage.getItem('color-theme') || 'default'
+  );
+
+  const [colorTheme, setColorTheme] = useState(savedColorTheme);
+
+  const [isGeneralSettingsOpen, setIsGeneralSettingsOpen] = useState(false);
+
   const [token, setToken] = useState(
     localStorage.getItem('token') ?? INVALID_TOKEN
   );
 
   const tokenRef = useRef(token);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', colorTheme);
+  }, [colorTheme]);
 
   useEffect(() => {
     localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(alertSettings));
@@ -899,6 +911,12 @@ function MyApp() {
     setIsUpcomingSettingsOpen(false);
   }
 
+  function applyTheme() {
+    localStorage.setItem('color-theme', colorTheme);
+    setSavedColorTheme(colorTheme);
+    setIsGeneralSettingsOpen(false);
+  }
+
   const currentTasks = tasks.filter(
     (task) => String(task.listId) === String(currentList?._id)
   );
@@ -1034,6 +1052,26 @@ function MyApp() {
     }
   }, [isDeleteListOpen, currentList]);
 
+  const generalSettingsRef = useRef(null);
+  useEffect(() => {
+    const dialog = generalSettingsRef.current;
+    if (!dialog) return;
+
+    if (isGeneralSettingsOpen && !dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    } else if (!isGeneralSettingsOpen && dialog.open) {
+      if (typeof dialog.close === 'function') {
+        dialog.close();
+      } else {
+        dialog.removeAttribute('open');
+      }
+    }
+  }, [isGeneralSettingsOpen]);
+
   if (token === INVALID_TOKEN) {
     return (
       <Login
@@ -1049,6 +1087,20 @@ function MyApp() {
       <div className="main-layout">
         <aside className="sidebar">
           <div className="profile-icon" aria-hidden="true" />
+          <div className="settings-icon">
+            <button
+              className="settings-button"
+              type="button"
+              aria-label="Settings"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setColorTheme(savedColorTheme);
+                setIsGeneralSettingsOpen(true);
+              }}
+            >
+              <SettingsIcon />
+            </button>
+          </div>
 
           <div>
             <h2 className="sidebar-section-title">Upcoming</h2>
@@ -1436,6 +1488,76 @@ function MyApp() {
         </div>
       </dialog>
 
+      <dialog
+        ref={generalSettingsRef}
+        className="general-settings-dialog"
+        aria-labelledby="general-settings-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setColorTheme(savedColorTheme);
+          setIsGeneralSettingsOpen(false);
+        }}
+      >
+        <h2 id="general-settings-title">Change Theme</h2>
+
+        <div className="general-settings-theme-options">
+          <button
+            type="button"
+            aria-pressed={colorTheme === 'default'}
+            onClick={() => {
+              setColorTheme('default');
+            }}
+          >
+            Dandy Doer Original
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={colorTheme === 'light-blue'}
+            onClick={() => {
+              setColorTheme('light-blue');
+            }}
+          >
+            Light Blue
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={colorTheme === 'dark-lavender'}
+            onClick={() => {
+              setColorTheme('dark-lavender');
+            }}
+          >
+            Dark Lavender
+          </button>
+          <button
+            type="button"
+            aria-pressed={colorTheme === 'forest-sage'}
+            onClick={() => {
+              setColorTheme('forest-sage');
+            }}
+          >
+            Forest Sage
+          </button>
+        </div>
+
+        <div className="general-settings-dialog-actions">
+          <button
+            type="button"
+            onClick={() => {
+              setColorTheme(savedColorTheme);
+              setIsGeneralSettingsOpen(false);
+            }}
+          >
+            Cancel
+          </button>
+
+          <button type="button" onClick={applyTheme}>
+            Save
+          </button>
+        </div>
+      </dialog>
+
       {taskDetails && (
         <TaskDetails
           key={`${taskDetails._id}-${taskDetails.deadline ?? ''}`}
@@ -1521,6 +1643,20 @@ function LogoutIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function SettingsIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      fill="currentColor"
+      viewBox="0 0 16 16"
+    >
+      <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z" />
     </svg>
   );
 }

@@ -1,0 +1,353 @@
+[data-theme='dark-lavender'] {
+  /* SIDEBAR THEME! :O  */
+  --sidebar-background: #151b25;
+  --sidebar-section-title: #e4d5ff;
+
+  /* SIDEBAR THEME: LIST BUTTONS */
+  --list-button-background: #e4d5ff;
+  --list-button-text-color: #11151c;
+
+  --add-list-button-background: #e4d5ff;
+  --add-list-button-text-color: #11151c;
+
+  --add-list-button-background-focus: #e4d5ff;
+  --add-list-button-text-color-focus: #11151c;
+  --add-list-button-outline-focus-visible: 2px solid #ffd166;
+
+  --add-list-button-background-hover: #eee2ff;
+  --add-list-button-text-color-hover: #11151c;
+
+  --add-list-button-background-active: #f7efff;
+  --add-list-button-text-color-active: #11151c;
+
+  /* SIDERBAR THEME: USER-LIST-SELECT  */
+  --user-list-select-background: #e4d5ff;
+  --user-list-select-text-color: #11151c;
+
+  --user-list-select-background-focus: #e4d5ff;
+  --user-list-select-text-color-focus: #11151c;
+
+  --user-list-select-background-hover: #eee2ff;
+  --user-list-select-text-color-hover: #11151c;
+
+  --user-list-select-background-active: #f7efff;
+  --user-list-select-text-color-active: #11151c;
+
+  --user-list-select-outline-focus-visible: 2px solid #ffd166;
+
+  /* SIDERBAR THEME: UPCOMING TASKS  */
+
+  --upcoming-box-border: 2px solid #8096b0;
+  --upcoming-box-background: #212d40;
+
+  --upcoming-task-table-color: #f3f6fc;
+  --upcoming-task-table-td-border-bottom: 1px solid #8096b0;
+  --upcoming-task-name-text-color: #f3f6fc;
+
+  --upcoming-empty-text-color: #d6deed;
+
+  --upcoming-settings-trigger-border: 1px solid #8096b0;
+  --upcoming-settings-trigger-background: #e4d5ff;
+  --upcoming-settings-trigger-text-color: #11151c;
+
+  --upcoming-settings-trigger-border-active: #8096b0;
+  --upcoming-settings-trigger-background-active: #f7efff;
+
+  --upcoming-settings-trigger-focus-visible: 2px solid #ffd166;
+
+  --upcoming-settings-options-text-color: #f3f6fc;
+  --upcoming-settings-option-radio-accent-color: #e4d5ff;
+  --upcoming-settings-days-input-border: 1px solid #8096b0;
+  --upcoming-settings-days-input-text-color: #f3f6fc;
+  --upcoming-settings-apply-background: #e4d5ff;
+  --upcoming-settings-apply-text-color: #11151c;
+  --upcoming-settings-close-text-color: #f3f6fc;
+
+  /* SIDERBAR THEME: POMODORO  */
+
+  --pomodoro-section-active-border: 1px solid #8096b0;
+  --pomodoro-section-active-background: #273246;
+
+  --pomodoro-button-border: 1px solid #8096b0;
+  --pomodoro-button-background: #e4d5ff;
+  --pomodoro-button-text-color: #11151c;
+
+  --pomodoro-button-border-hover: #8096b0;
+  --pomodoro-button-background-hover: #eee2ff;
+
+  --pomodoro-button-border-focus-visible: #8096b0;
+  --pomodoro-button-background-focus-visible: #f7efff;
+  --pomodoro-button-outline-focus-visible: 2px solid #ffd166;
+
+  --pomodoro-clock-text-color: #e4d5ff;
+
+  --pomodoro-popup-text-color: #f3f6fc;
+
+  --alert-volume-control-text-color: #f3f6fc;
+  --alert-volume-heading-text-color: #f3f6fc;
+  --alert-volume-select-border: 1px solid #8096b0;
+  --alert-volume-select-background: #11151c;
+  --alert-volume-select-text-color: #f3f6fc;
+  --alert-volume-range-accent-color: #e4d5ff;
+
+  /* SIDEBAR THEME: LOGOUT */
+  --logout-button-text-color: #e4d5ff;
+  --logout-button-outline-focus-visible: 2px solid #ffd166;
+
+  /* MAIN SECTION THEME */
+  --main-layout-background: #11151c;
+  --drop-target-border-top: 3px solid #8096b0;
+
+  --main-content-text-color: #f3f6fc;
+  --main-header-title-text-color: #f3f6fc;
+  --main-header-title-button-outline-focus-visible: 3px solid #ffd166;
+  --header-underline-background: #485265;
+
+  /* MAIN SECTION THEME: BUTTONS  */
+  --add-task-button-background: #e4d5ff;
+  --add-task-button-text-color: #11151c;
+
+  --add-task-button-background-focus-visible: #f7efff;
+  --add-task-button-text-color-focus-visible: #11151c;
+  --add-task-button-box-shadow-focus-visible: 0 0 0 3px #11151c;
+  --add-task-button-outline-focus-visible: 3px solid #ffd166;
+
+  --add-task-button-background-hover: #eee2ff;
+  --add-task-button-text-color-hover: #11151c;
+
+  --add-task-button-background-active: #f7efff;
+  --add-task-button-text-color-active: #11151c;
+
+  --task-icon-button-color: #d6deed;
+  --task-icon-button-color-focus: #d6deed;
+  --task-icon-button-color-hover: #e4d5ff;
+
+  --task-icon-button-background-focus-visible: #e4d5ff;
+  --task-icon-button-color-focus-visible: #11151c;
+  --task-icon-button-box-shadow-focus-visible: 0 0 0 3px #11151c;
+  --task-icon-button-outline-focus-visible: 3px solid #ffd166;
+
+  --task-icon-button-color-active: #f7efff;
+
+  --delete-list-icon-button-color: #ffb4ab;
+
+  --delete-list-icon-button-background-focus-visible: #e4d5ff;
+  --delete-list-icon-button-color-focus-visible: #11151c;
+  --delete-list-icon-button-box-shadow-focus-visible: 0 0 0 3px #11151c;
+  --delete-list-icon-button-outline-focus-visible: 3px solid #ffd166;
+
+  --delete-list-icon-button-color-hover: #ffb4ab;
+  --delete-list-icon-button-color-active: #ffb4ab;
+
+  --archive-list-button-background: #e4d5ff;
+  --archive-list-button-text-color: #11151c;
+
+  --archive-list-button-background-hover: #eee2ff;
+  --archive-list-button-text-color-hover: #11151c;
+
+  --archive-list-button-background-focus-visible: #f7efff;
+  --archive-list-button-text-color-focus-visible: #11151c;
+  --archive-list-button-outline-focus-visible: 3px solid #ffd166;
+
+  /* MAIN SECTION THEME: BULK ACTIONS */
+  --bulk-action-text-color: #f3f6fc;
+
+  --bulk-select-actions-background: #343f54;
+  --bulk-select-count-text-color: #f3f6fc;
+
+  /* MAIN SECTION THEME: MOVE TASK */
+  --move-task-popup-background: #212d40;
+  --move-task-popup-box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
+  --move-task-user-list-select-outline-focus-visible: 3px solid #ffd166;
+  --move-task-empty-text-color: #d6deed;
+
+  /* MAIN SECTION THEME: TASK PANEL */
+  --task-panel-border: 2px solid #8096b0;
+  --task-panel-background: #19212e;
+  --task-panel-input-text-color: #f3f6fc;
+
+  --task-panel-checkbox-border: 2px solid #8096b0;
+  --task-panel-checkbox-background: #11151c;
+  --task-panel-checkbox-border-hover: #8096b0;
+  --task-panel-checkbox-border-checked: transparent;
+  --task-panel-checkbox-background-image-checked:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z' fill='%2311151c' stroke='%2311151c' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, #e4d5ff, #eee2ff);
+  --task-panel-checkbox-outline-focus-visible: 2px solid #ffd166;
+
+  --task-panel-empty-text-color: #d6deed;
+
+  /* MAIN SECTION THEME: TASK DETAILS */
+  --task-details-bg-background: rgb(0 0 0 / 65%);
+  --task-details-popup-background: #19212e;
+  --task-details-popup-box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
+  --task-details-title-text-color: #f3f6fc;
+
+  --task-details-cancel-text-color: #d6deed;
+  --task-details-cancel-text-color-focus: #d6deed;
+  --task-details-cancel-text-color-focus-visible: #f3f6fc;
+  --task-details-cancel-outline-focus-visible: 3px solid #ffd166;
+  --task-details-cancel-text-color-active: #f3f6fc;
+  --task-details-cancel-text-color-hover: #f3f6fc;
+
+  --task-details-divider-background: #485265;
+  --task-details-cancel-outline-focus-visible: 3px solid #ffd166;
+
+  --task-details-error-text-color: #ffb4ab;
+  --task-details-label-text-color: #f3f6fc;
+
+  --task-details-input-border: 2px solid #8096b0;
+  --task-details-input-background: #11151c;
+  --task-details-input-text-color: #f3f6fc;
+  --task-details-input-border-color-focus: #8096b0;
+  --task-details-input-background-focus: #11151c;
+  --task-details-input-text-color-focus: #f3f6fc;
+
+  --task-details-textarea-border: 2px solid #8096b0;
+  --task-details-textarea-background: #11151c;
+  --task-details-textarea-text-color: #f3f6fc;
+  --task-details-textarea-border-color-focus: #8096b0;
+  --task-details-textarea-background-focus: #11151c;
+  --task-details-textarea-text-color-focus: #f3f6fc;
+
+  --task-details-field-border-color-focus-visible: transparent;
+  --task-details-field-outline-focus-visible: 3px solid #ffd166;
+
+  /* MAIN SECTION THEME: TASK DEADLINE & TIME  */
+
+  --task-created-at-text-color: #d6deed;
+  --task-deadline-countdown-text-color: #d6deed;
+
+  --task-deadline-toggle-input-border: 2px solid #8096b0;
+  --task-deadline-toggle-input-background: #11151c;
+  --task-deadline-toggle-input-background-checked: #11151c;
+  --task-deadline-toggle-input-background-image-checked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='%23f3f6fc' stroke-width='2'/%3E%3C/svg%3E");
+  --task-deadline-toggle-input-outline-focus-visible: 2px solid #ffd166;
+  --task-deadline-toggle-label-text-color: #f3f6fc;
+
+  --task-deadline-fields-label-text-color: #f3f6fc;
+  --task-deadline-time-text-color: #f3f6fc;
+
+  --task-time-format-toggle-input-border: 1px solid #8096b0;
+  --task-time-format-toggle-input-background: #313c51;
+  --task-time-format-toggle-thumb-background: #f3f6fc;
+  --task-time-format-toggle-input-background-checked: #6331a5;
+  --task-time-format-toggle-input-outline-focus-visible: 2px solid #ffd166;
+  --task-time-format-toggle-label-text-color: #f3f6fc;
+
+  --task-deadline-repeat-text-color: #f3f6fc;
+  --task-deadline-repeat-option-border: 1px solid #8096b0;
+  --task-deadline-repeat-option-background: #273246;
+  --task-deadline-repeat-option-text-color: #f3f6fc;
+  --task-deadline-repeat-option-border-color-pressed: #e4d5ff;
+  --task-deadline-repeat-option-background-pressed: #e4d5ff;
+  --task-deadline-repeat-option-text-color-pressed: #11151c;
+  --task-deadline-repeat-option-outline-focus-visible: 2px solid #ffd166;
+
+  --task-deadline-field-border: 2px solid #8096b0;
+  --task-deadline-field-background: #11151c;
+  --task-deadline-field-text-color: #f3f6fc;
+  --task-deadline-time-select-outline-focus-visible: 2px solid #ffd166;
+
+  /* MAIN SECTION THEME: DELETE / ARCHIVE SUMMARY SECTION  */
+  --task-section-summary-background: #364156;
+  --task-section-summary-text-color: #f3f6fc;
+  --task-section-summary-arrow-background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='15' viewBox='0 0 9 15' fill='none'%3E%3Cpath d='M0.75 0.75L7.41667 7.41667L0.75 14.0833' stroke='%23f3f6fc' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  /* MAIN SECTION THEME: UNDO */
+  --popup-background: #313c51;
+  --popup-text-color: #f3f6fc;
+  --popup-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+
+  --undo-button-background: #e4d5ff;
+  --undo-button-text-color: #11151c;
+  --undo-button-text-color-hover: #11151c;
+  --undo-button-background-hover: #eee2ff;
+
+  /* MAIN SECTION THEME: SEARCH BAR */
+  --search-bar-text-color: #f3f6fc;
+  --search-bar-border: 1px solid #8096b0;
+  --search-bar-background: #11151c;
+  --search-bar-background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' class='bi bi-search' fill='%23f3f6fc' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'%3E%3C/path%3E%3C/svg%3E");
+
+  /* TAGS THEME */
+  --tag-pill-text-color: #11151c;
+
+  --add-tag-button-border: 1.5px dashed #8096b0;
+  --add-tag-button-text-color: #e4d5ff;
+  --add-tag-button-border-color-hover: #8096b0;
+  --add-tag-button-background-hover: #273246;
+  --add-tag-button-outline-focus-visible: 2px solid #ffd166;
+
+  --tag-remove-button-text-color: #11151c;
+  --tag-remove-button-background-highlight: #c6d3e3;
+
+  --tag-input-border: 1.5px solid #8096b0;
+  --tag-input-background: #11151c;
+  --tag-input-text-color: #f3f6fc;
+  --tag-input-border-color-focus: #8096b0;
+  --tag-input-text-color-placeholder: #d6deed;
+
+  --tag-color-0-background: #ffe29a;
+  --tag-color-1-background: #d6c8ff;
+  --tag-color-2-background: #b6e3c4;
+  --tag-color-3-background: #ffd0b5;
+  --tag-color-4-background: #eee2ff;
+  --tag-color-5-background: #f4c6de;
+
+  /* TAG INDICATOR THEME*/
+  --tag-indicator-background: #273246;
+  --tag-indicator-text-color: #d6deed;
+  --tag-indicator-background-hover: #2c374b;
+  --tag-indicator-outline-focus-visible: 3px solid #ffd166;
+
+  --tag-indicator-tooltip-background: #343f54;
+  --tag-indicator-tooltip-text-color: #f3f6fc;
+  --tag-indicator-tooltip-arrow-border-color: #343f54;
+
+  color-scheme: dark;
+
+  --pomodoro-button-background-active: #f7efff;
+
+  --popup-close-text-color: #d6deed;
+  --popup-close-text-color-hover: #f3f6fc;
+
+  --search-task-border: 1px solid #8096b0;
+  --search-task-background: #19212e;
+  --search-task-text-color: #f3f6fc;
+
+  --list-dialog-background: #212d40;
+  --list-dialog-text-color: #f3f6fc;
+  --list-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
+  --list-dialog-backdrop-background: rgb(0 0 0 / 65%);
+  --list-dialog-title-text-color: #f3f6fc;
+  --list-dialog-label-text-color: #f3f6fc;
+  --list-dialog-input-border: 2px solid #8096b0;
+  --list-dialog-input-background: #11151c;
+  --list-dialog-input-text-color: #f3f6fc;
+  --list-dialog-input-border-color-focus-visible: transparent;
+  --list-dialog-input-outline-focus-visible: 3px solid #ffd166;
+  --list-dialog-button-background: #e4d5ff;
+  --list-dialog-button-text-color: #11151c;
+  --list-dialog-button-background-hover: #eee2ff;
+  --list-dialog-button-text-color-hover: #11151c;
+  --list-dialog-button-background-focus-visible: #f7efff;
+  --list-dialog-button-text-color-focus-visible: #11151c;
+  --list-dialog-button-outline-focus-visible: 3px solid #ffd166;
+
+  --general-settings-dialog-background: #19212e;
+  --general-settings-dialog-text-color: #f3f6fc;
+  --general-settings-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
+  --general-settings-dialog-backdrop-background: rgb(0 0 0 / 65%);
+  --general-settings-dialog-title-text-color: #f3f6fc;
+  --general-settings-button-background: #e4d5ff;
+  --general-settings-button-text-color: #11151c;
+  --general-settings-button-background-hover: #eee2ff;
+  --general-settings-button-text-color-hover: #11151c;
+  --general-settings-button-background-focus-visible: #f7efff;
+  --general-settings-button-text-color-focus-visible: #11151c;
+  --general-settings-button-outline-focus-visible: 3px solid #ffd166;
+
+  --settings-button-text-color: #e4d5ff;
+  --settings-button-outline-focus-visible: 2px solid #ffd166;
+}

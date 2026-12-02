@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
   within,
+  cleanup,
   fireEvent,
 } from '@testing-library/react';
 import {
@@ -7314,5 +7315,198 @@ describe('logout', () => {
 
     expect(screen.queryByRole('cell', { name: 'Late task' })).toBeNull();
     expect(localStorage.getItem('token')).toBe('token-b');
+  });
+});
+
+describe('general settings theme selection', () => {
+  async function openSettings() {
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Settings' }));
+    return screen.getByRole('dialog', { name: 'Change Theme' });
+  }
+
+  it('previews Dandy Doer Original immediately', async () => {
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    await userEvent
+      .setup()
+      .click(
+        within(dialog).getByRole('button', { name: 'Dandy Doer Original' })
+      );
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'default');
+    expect(
+      within(dialog).getByRole('button', { name: 'Dandy Doer Original' })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('previews Light Blue immediately', async () => {
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    await userEvent
+      .setup()
+      .click(within(dialog).getByRole('button', { name: 'Light Blue' }));
+
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      'light-blue'
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Light Blue' })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it.each([
+    ['Dark Lavender', 'dark-lavender'],
+    ['Forest Sage', 'forest-sage'],
+  ])('previews %s immediately', async (buttonName, theme) => {
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    await userEvent
+      .setup()
+      .click(within(dialog).getByRole('button', { name: buttonName }));
+
+    expect(document.documentElement).toHaveAttribute('data-theme', theme);
+    expect(
+      within(dialog).getByRole('button', { name: buttonName })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('saves the selected theme and closes settings', async () => {
+    localStorage.setItem('color-theme', 'default');
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    const user = userEvent.setup();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Light Blue' })
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Change Theme' })
+    ).not.toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      'light-blue'
+    );
+    expect(localStorage.getItem('color-theme')).toBe('light-blue');
+  });
+
+  it('restores the saved theme after a page reload', async () => {
+    localStorage.setItem('color-theme', 'default');
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    const user = userEvent.setup();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Dark Lavender' })
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    cleanup();
+    await openApp();
+
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      'dark-lavender'
+    );
+    expect(localStorage.getItem('color-theme')).toBe('dark-lavender');
+  });
+
+  it('discards a preview when cancel button is clicked', async () => {
+    localStorage.setItem('color-theme', 'default');
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    const user = userEvent.setup();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Light Blue' })
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Change Theme' })
+    ).not.toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'default');
+    expect(localStorage.getItem('color-theme')).toBe('default');
+  });
+
+  it('cancels a preview when Escape cancels the dialog', async () => {
+    localStorage.setItem('color-theme', 'default');
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    await userEvent
+      .setup()
+      .click(within(dialog).getByRole('button', { name: 'Light Blue' }));
+
+    const cancelEvent = new Event('cancel', { cancelable: true });
+    fireEvent(dialog, cancelEvent);
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Change Theme' })
+    ).not.toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'default');
+    expect(localStorage.getItem('color-theme')).toBe('default');
+  });
+
+  it('marks the saved theme as selected when reopened after clicking cancel', async () => {
+    localStorage.setItem('color-theme', 'default');
+    installApi();
+    await openApp();
+
+    const user = userEvent.setup();
+    const dialog = await openSettings();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Light Blue' })
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    const reopenedDialog = await openSettings();
+    expect(
+      within(reopenedDialog).getByRole('button', {
+        name: 'Dandy Doer Original',
+      })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(reopenedDialog).getByRole('button', { name: 'Light Blue' })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('saves the last theme selected after multiple previews', async () => {
+    localStorage.setItem('color-theme', 'default');
+    installApi();
+    await openApp();
+
+    const dialog = await openSettings();
+    const user = userEvent.setup();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Light Blue' })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Dark Lavender' })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Forest Sage' })
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      'forest-sage'
+    );
+    expect(localStorage.getItem('color-theme')).toBe('forest-sage');
   });
 });
