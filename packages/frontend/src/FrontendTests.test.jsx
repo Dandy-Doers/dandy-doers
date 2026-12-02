@@ -23,6 +23,7 @@ import Form from './Form';
 import ArchiveList from './ArchiveList';
 import DeleteList from './DeleteList';
 import Table from './Table';
+import ListSection from './ListSection';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 
@@ -1375,7 +1376,7 @@ describe('reorderTasks', () => {
 
     // Simulate dragging Homework 1 onto Homework 2.
     fireEvent.dragStart(homework1Row, {
-      dataTransfer: { setDragImage: vi.fn() },
+      dataTransfer: { setData: vi.fn(), setDragImage: vi.fn() },
     });
     fireEvent.drop(homework2Row);
 
@@ -1435,7 +1436,7 @@ describe('reorderTasks', () => {
     expect(screen.getByRole('cell', { name: 'Essay' })).toBeInTheDocument();
 
     const rows = document.querySelectorAll('tbody tr[draggable="true"]');
-    const dataTransfer = { setDragImage: vi.fn() };
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[1], { dataTransfer });
 
@@ -1462,7 +1463,7 @@ describe('reorderTasks', () => {
 
     await openApp();
     const rows = document.querySelectorAll('tbody tr[draggable="true"]');
-    const dataTransfer = { setDragImage: vi.fn() };
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[1], { dataTransfer });
 
@@ -1969,6 +1970,7 @@ describe('Table interactions', () => {
     const dataTransfer = {
       effectAllowed: '',
       dropEffect: '',
+      setData: vi.fn(),
       setDragImage: vi.fn(),
     };
 
@@ -2003,6 +2005,32 @@ describe('Table interactions', () => {
     expect(props.reorderTasks).toHaveBeenLastCalledWith('task-1', 'task-2');
     fireEvent.drop(bottomDropZone, { dataTransfer });
     expect(props.reorderTasks).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ListSection drag and drop', () => {
+  it('moves a task when dropped anywhere on a list row', () => {
+    const moveTaskToList = vi.fn();
+    const dataTransfer = {
+      dropEffect: '',
+      getData: vi.fn(() => 'task-1'),
+    };
+    const { container } = render(
+      <ListSection
+        lists={[list, { _id: 'list-2', name: 'Personal' }]}
+        selectedListId={list._id}
+        onSelectList={vi.fn()}
+        setSelectedTaskId={vi.fn()}
+        moveTaskToList={moveTaskToList}
+      />
+    );
+    const listRow = container.querySelectorAll('li')[1];
+
+    fireEvent.dragOver(listRow, { dataTransfer });
+    fireEvent.drop(listRow, { dataTransfer });
+
+    expect(dataTransfer.dropEffect).toBe('move');
+    expect(moveTaskToList).toHaveBeenCalledWith('task-1', 'list-2');
   });
 });
 
