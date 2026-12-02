@@ -1244,6 +1244,14 @@ function MyApp() {
 
       {popupMessage && (
         <div className="popup">
+          <button
+            className="popup-close"
+            onClick={dismissPopup}
+            aria-label="Close notification"
+          >
+            ×
+          </button>
+
           <span>{popupMessage}</span>
 
           {popupUndo && (
@@ -1251,7 +1259,7 @@ function MyApp() {
               className="undo-button"
               onClick={() => {
                 popupUndo();
-                dismissPopup();
+                displayPopup('Action undone!', null);
               }}
             >
               UNDO
