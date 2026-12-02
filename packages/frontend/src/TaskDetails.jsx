@@ -62,6 +62,7 @@ function TaskDetails(props) {
   const [deadlineDate, setDeadlineDate] = useState(initialDeadline.date);
   const [deadlineHour, setDeadlineHour] = useState(initialDeadline.hour);
   const [deadlineMinute, setDeadlineMinute] = useState(initialDeadline.minute);
+  const [repeat, setRepeat] = useState(props.task.repeat ?? 'never');
   const [use24HourTime, setUse24HourTime] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -103,6 +104,9 @@ function TaskDetails(props) {
     setIsSaving(true);
 
     const updatedFields = { name, notes, tags };
+    if (repeat !== (props.task.repeat ?? 'never')) {
+      updatedFields.repeat = repeat;
+    }
 
     if (hasDeadline || props.task.deadline) {
       updatedFields.deadline = hasDeadline
@@ -214,7 +218,12 @@ function TaskDetails(props) {
           deadline={props.task.deadline}
           className="task-created-at task-deadline-countdown task-deadline-countdown-popup"
           onExpire={() =>
-            props.clearExpiredDeadline?.(props.task._id, props.task.deadline)
+            props.clearExpiredDeadline?.(
+              props.task._id,
+              props.task.deadline,
+              props.task.repeat ?? 'never',
+              props.task.name
+            )
           }
         />
 
@@ -413,6 +422,27 @@ function TaskDetails(props) {
                 onChange={(event) => setUse24HourTime(event.target.checked)}
               />
               <label htmlFor="task-time-format">24-hour time</label>
+            </div>
+
+            <div className="task-deadline-repeat">
+              <span id="task-deadline-repeat-label">Repeats:</span>
+              <div
+                className="task-deadline-repeat-options"
+                role="group"
+                aria-labelledby="task-deadline-repeat-label"
+              >
+                {['never', 'daily', 'weekly'].map((option) => (
+                  <button
+                    key={option}
+                    className="task-deadline-repeat-option"
+                    type="button"
+                    aria-pressed={repeat === option}
+                    onClick={() => setRepeat(option)}
+                  >
+                    {option[0].toUpperCase() + option.slice(1)}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}

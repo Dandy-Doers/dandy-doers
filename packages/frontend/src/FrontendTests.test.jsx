@@ -26,6 +26,8 @@ import Table from './Table';
 import ListSection from './ListSection';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
+import TagIndicator from './TagIndicator';
+import PomodoroTimer from './PomodoroTimer';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -186,12 +188,213 @@ if (typeof HTMLDialogElement.prototype.close !== 'function') {
 //Tests
 //Rendering
 describe('rendering', () => {
+  it('starts, cancels, and cycles the Pomodoro timer with alerts', async () => {
+    const originalAudio = globalThis.Audio;
+    const play = vi.fn().mockResolvedValue(undefined);
+    const audioInstances = [];
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
+    vi.useFakeTimers();
+
+    try {
+      render(
+        <PomodoroTimer alertSettings={{ sound: 'minitune3', volume: 32 }} />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      const setupDialog = screen.getByRole('dialog', {
+        name: 'Start Pomodoro timer',
+      });
+      expect(setupDialog).toHaveTextContent(
+        'Pomodoro is a time management method where you do focused work for 25 minutes, take a break for 5 minutes, and repeat.'
+      );
+      fireEvent.click(
+        within(setupDialog).getByRole('button', {
+          name: 'Close Pomodoro setup',
+        })
+      );
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(
+        screen.getByRole('dialog', { name: 'Start Pomodoro timer' })
+          .parentElement
+      );
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      fireEvent.click(
+        within(
+          screen.getByRole('dialog', { name: 'Start Pomodoro timer' })
+        ).getByRole('button', { name: 'Start!' })
+      );
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      const timerSection = screen.getByRole('region', {
+        name: 'Pomodoro Timer',
+      });
+      expect(timerSection).toHaveClass('pomodoro-section-active');
+      expect(
+        screen.getAllByRole('button').map((button) => button.textContent)
+      ).toEqual(['PAUSE', 'STOP', 'SKIP']);
+      fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '05:00'
+      );
+      expect(play).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      expect(play).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(60 * 1000);
+      });
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '24:00'
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }));
+      await act(async () => {
+        vi.advanceTimersByTime(2 * 60 * 1000);
+      });
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '24:00'
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'RESUME' }));
+      expect(screen.getByRole('button', { name: 'STOP' })).toBeInTheDocument();
+
+      await act(async () => {
+        vi.advanceTimersByTime(24 * 60 * 1000);
+      });
+      expect(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).toHaveTextContent('Time for a break!');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '05:00'
+      );
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(audioInstances[0].volume).toBe(0.32);
+      fireEvent.click(
+        screen
+          .getByRole('dialog', { name: 'Pomodoro phase complete' })
+          .querySelector('button')
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(5 * 60 * 1000);
+      });
+      expect(
+        screen.getByRole('dialog', { name: 'Pomodoro phase complete' })
+      ).toHaveTextContent('Time to lock in!');
+      expect(screen.getByLabelText('Time remaining')).toHaveTextContent(
+        '25:00'
+      );
+      expect(play).toHaveBeenCalledTimes(2);
+      expect(audioInstances[1].volume).toBe(0.32);
+      fireEvent.click(screen.getByRole('button', { name: 'STOP' }));
+      expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
+      expect(timerSection).not.toHaveClass('pomodoro-section-active');
+    } finally {
+      vi.useRealTimers();
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  });
+
+  it('lets users select and preview separate alert sounds and volumes', async () => {
+    const originalFetch = fetch;
+    const originalSettings = localStorage.getItem('alertVolumeSettings');
+    localStorage.removeItem('alertVolumeSettings');
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
+    const pauseSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    installApi();
+
+    try {
+      await openApp();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Alert Volume Settings' })
+      );
+
+      const dialog = screen.getByRole('dialog', {
+        name: 'Alert Volume Settings',
+      });
+      expect(
+        within(dialog).getByRole('heading', { name: 'Task Deadline Alert' })
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('heading', { name: 'Pomodoro Timer Alert' })
+      ).toBeInTheDocument();
+
+      const soundSelect = within(dialog).getByRole('combobox', {
+        name: 'Task Deadline Alert sound',
+      });
+      expect(within(soundSelect).getAllByRole('option')).toHaveLength(5);
+      await userEvent.selectOptions(soundSelect, 'minitune3');
+
+      const volumeSlider = within(dialog).getByRole('slider', {
+        name: 'Task Deadline Alert volume',
+      });
+      fireEvent.pointerDown(volumeSlider);
+      expect(playSpy).toHaveBeenCalledTimes(1);
+      expect(dialog.querySelector('audio')).toHaveProperty('loop', true);
+      fireEvent.change(volumeSlider, { target: { value: '35' } });
+      expect(volumeSlider).toHaveValue('35');
+      expect(dialog.querySelector('audio').volume).toBe(0.35);
+      fireEvent.pointerUp(window);
+      expect(pauseSpy).toHaveBeenCalled();
+
+      await waitFor(() => {
+        expect(JSON.parse(localStorage.getItem('alertVolumeSettings'))).toEqual(
+          {
+            taskDeadline: { sound: 'minitune3', volume: 35 },
+            pomodoro: { sound: 'minitune1', volume: 50 },
+          }
+        );
+      });
+    } finally {
+      vi.stubGlobal('fetch', originalFetch);
+      playSpy.mockRestore();
+      pauseSpy.mockRestore();
+      if (originalSettings === null) {
+        localStorage.removeItem('alertVolumeSettings');
+      } else {
+        localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
+  });
+
   it('renders without crashing when there are no lists or tasks', async () => {
     render(<MyApp />);
 
     expect(
       await screen.findByText('You currently have no task lists')
     ).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary');
+    const upcoming = sidebar.querySelector('.upcoming-box').parentElement;
+    const timer = screen.getByRole('region', { name: 'Pomodoro Timer' });
+    expect(
+      within(timer).getByRole('heading', { name: 'Pomodoro Timer', level: 2 })
+    ).toBeInTheDocument();
+    const lists = sidebar.querySelector('.lists-section').closest('div');
+    expect(
+      upcoming.compareDocumentPosition(timer) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      timer.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows deadline tasks in Upcoming without making them interactive', async () => {
@@ -2066,6 +2269,47 @@ describe('TaskDetails component', () => {
     }
   });
 
+  it('passes the repeat setting when a deadline expires in task details', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-01-15T10:01:00.000Z'));
+      const deadline = '2027-01-15T10:00:00.000Z';
+      const clearExpiredDeadline = vi.fn();
+
+      render(
+        <TaskDetails
+          task={{ ...activeTask, deadline, repeat: 'weekly' }}
+          saveTaskDetails={vi.fn()}
+          clearExpiredDeadline={clearExpiredDeadline}
+          closeTaskDetails={vi.fn()}
+        />
+      );
+
+      expect(clearExpiredDeadline).toHaveBeenCalledWith(
+        activeTask._id,
+        deadline,
+        'weekly',
+        activeTask.name
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops clicks on the countdown from reaching its parent', () => {
+    const onParentClick = vi.fn();
+    const deadline = new Date(Date.now() + 60_000).toISOString();
+    render(
+      <div onClick={onParentClick}>
+        <DeadlineCountdown deadline={deadline} />
+      </div>
+    );
+
+    fireEvent.click(screen.getByText(/Due in/));
+
+    expect(onParentClick).not.toHaveBeenCalled();
+  });
+
   it('unchecks the deadline and hides its controls when the task deadline clears', () => {
     const props = {
       task: { ...activeTask, deadline: '2027-01-15T12:30:00.000Z' },
@@ -2118,9 +2362,37 @@ describe('TaskDetails component', () => {
     expect(screen.getByLabelText('Deadline hour')).toBeInTheDocument();
     expect(screen.getByLabelText('Deadline minute')).toBeInTheDocument();
     expect(screen.getByLabelText('Deadline AM or PM')).toBeInTheDocument();
+    expect(screen.getByText('Repeats:')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Never' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(
       screen.getByRole('checkbox', { name: '24-hour time' })
     ).not.toBeChecked();
+  });
+
+  it('allows selecting a repeat option', async () => {
+    const user = userEvent.setup();
+    render(
+      <TaskDetails
+        task={activeTask}
+        saveTaskDetails={vi.fn()}
+        closeTaskDetails={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Set deadline?' }));
+    await user.click(screen.getByRole('button', { name: 'Weekly' }));
+
+    expect(screen.getByRole('button', { name: 'Weekly' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Never' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
   });
 
   it('switches between 12-hour and 24-hour time without changing the selected time', async () => {
@@ -3492,6 +3764,25 @@ describe('taskDetails', () => {
 
   it('clears an expired deadline and unchecks it in the details popup', async () => {
     const user = userEvent.setup();
+    const originalAudio = globalThis.Audio;
+    const originalSettings = localStorage.getItem('alertVolumeSettings');
+    const play = vi.fn().mockResolvedValue(undefined);
+    const audioInstances = [];
+    localStorage.setItem(
+      'alertVolumeSettings',
+      JSON.stringify({
+        taskDeadline: { sound: 'minitune4', volume: 27 },
+        pomodoro: { sound: 'minitune1', volume: 50 },
+      })
+    );
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio(source) {
+        this.source = source;
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
     const expiredTask = {
       ...activeTask,
       deadline: '2000-01-01T00:00:00.000Z',
@@ -3501,24 +3792,110 @@ describe('taskDetails', () => {
       jsonResponse({ ...expiredTask, deadline: null })
     );
 
-    await openApp();
+    try {
+      await openApp();
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:8000/tasks/task-1/deadline',
-        expect.objectContaining({
-          method: 'PUT',
-          body: JSON.stringify({ deadline: null }),
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:8000/tasks/task-1/deadline',
+          expect.objectContaining({
+            method: 'PUT',
+            body: JSON.stringify({ deadline: null }),
+          })
+        );
+      });
+      await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+      expect(audioInstances[0].volume).toBe(0.27);
+      expect(audioInstances[0].source).toBeTruthy();
+      const dueAlert = screen.getByRole('dialog', {
+        name: 'The task Homework from the list School is due.',
+      });
+      expect(dueAlert).toBeInTheDocument();
+      await user.click(within(dueAlert).getByRole('button', { name: 'OK' }));
+      expect(dueAlert).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole('button', { name: 'Open task details' })
+      );
+
+      expect(
+        screen.getByRole('checkbox', { name: 'Set deadline?' })
+      ).not.toBeChecked();
+      expect(screen.queryByLabelText('Date Due')).not.toBeInTheDocument();
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      if (originalSettings === null) {
+        localStorage.removeItem('alertVolumeSettings');
+      } else {
+        localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
+  });
+
+  it(
+    'waits five seconds, then advances an expired daily deadline',
+    async () => {
+      const originalAudio = globalThis.Audio;
+      vi.stubGlobal(
+        'Audio',
+        vi.fn(function MockAudio() {
+          this.play = vi.fn().mockResolvedValue(undefined);
         })
       );
-    });
-    await user.click(screen.getByRole('button', { name: 'Open task details' }));
+      const expiredDate = new Date(Date.now() - 10_000);
+      const expiredDeadline = expiredDate.toISOString();
+      const nextDeadline = new Date(expiredDate);
+      nextDeadline.setDate(nextDeadline.getDate() + 1);
+      const repeatingTask = {
+        ...activeTask,
+        deadline: expiredDeadline,
+        repeat: 'daily',
+      };
+      const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+      routes.set(
+        'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+        async () =>
+          jsonResponse({
+            ...repeatingTask,
+            deadline: nextDeadline.toISOString(),
+          })
+      );
 
-    expect(
-      screen.getByRole('checkbox', { name: 'Set deadline?' })
-    ).not.toBeChecked();
-    expect(screen.queryByLabelText('Date Due')).not.toBeInTheDocument();
-  });
+      try {
+        await openApp();
+        expect(
+          await screen.findByRole('dialog', {
+            name: 'The task Homework from the list School is due.',
+          })
+        ).toBeInTheDocument();
+
+        expect(
+          fetchMock.mock.calls.some(
+            ([url]) =>
+              url === 'http://localhost:8000/tasks/task-1/deadline/advance'
+          )
+        ).toBe(false);
+        await waitFor(
+          () => {
+            expect(fetchMock).toHaveBeenCalledWith(
+              'http://localhost:8000/tasks/task-1/deadline/advance',
+              expect.objectContaining({
+                method: 'PUT',
+                body: JSON.stringify({
+                  deadline: nextDeadline.toISOString(),
+                  expectedDeadline: expiredDeadline,
+                  expectedRepeat: 'daily',
+                }),
+              })
+            );
+          },
+          { timeout: 7000, interval: 100 }
+        );
+      } finally {
+        vi.stubGlobal('Audio', originalAudio);
+      }
+    },
+    10_000
+  );
 
   it('saves the deadline through the deadline endpoint', async () => {
     const user = userEvent.setup();
@@ -3531,6 +3908,13 @@ describe('taskDetails', () => {
     );
     routes.set('PUT http://localhost:8000/tasks/task-1/deadline', async () =>
       jsonResponse({ ...activeTask, deadline: deadlineValue })
+    );
+    routes.set('PUT http://localhost:8000/tasks/task-1/repeat', async () =>
+      jsonResponse({
+        ...activeTask,
+        deadline: deadlineValue,
+        repeat: 'weekly',
+      })
     );
     await openApp();
 
@@ -3559,6 +3943,9 @@ describe('taskDetails', () => {
       'PM'
     );
     await user.click(
+      within(detailsDialog).getByRole('button', { name: 'Weekly' })
+    );
+    await user.click(
       within(detailsDialog).getByRole('button', { name: 'Save' })
     );
 
@@ -3570,6 +3957,13 @@ describe('taskDetails', () => {
       expect.objectContaining({
         method: 'PUT',
         body: JSON.stringify({ deadline: deadlineValue }),
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/tasks/task-1/repeat',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ repeat: 'weekly' }),
       })
     );
   });
@@ -6839,72 +7233,90 @@ describe('switching lists', () => {
   });
 });
 
-//Verify drag drop to move to another list works
+describe('TagIndicator', () => {
+  it('shows the tag count and names in its label', () => {
+    render(<TagIndicator tags={['school', 'urgent', 'lab']} />);
 
-describe('moveTaskToList', () => {
-  it('moves a task to another list successfully', async () => {
+    expect(
+      screen.getByLabelText('3 tags: school, urgent, lab')
+    ).toBeInTheDocument();
+  });
+
+  it('uses singular word for one tag', () => {
+    render(<TagIndicator tags={['school']} />);
+
+    expect(screen.getByLabelText('1 tag: school')).toBeInTheDocument();
+  });
+
+  it('renders nothing when there are no tags', () => {
+    const { container: emptyList } = render(<TagIndicator tags={[]} />);
+    const { container: noField } = render(<TagIndicator />);
+
+    expect(emptyList).toBeEmptyDOMElement();
+    expect(noField).toBeEmptyDOMElement();
+  });
+});
+
+describe('logout', () => {
+  it('returns to the login screen and clears the save token', async () => {
     const user = userEvent.setup();
-
-    const { routes, fetchMock } = installApi({
-      tasks: [activeTask],
-      lists: [list, { _id: 'list-2', name: 'Personal' }],
-    });
-
-    // Mock the backend move request.
-    routes.set('PUT http://localhost:8000/lists/list-2/move-tasks', async () =>
-      jsonResponse({
-        ...activeTask,
-        listId: 'list-2',
-        position: 0,
-      })
-    );
-
+    installApi({ tasks: [activeTask] });
     await openApp();
-
-    // Wait for the task to appear.
     expect(
       await screen.findByRole('cell', { name: 'Homework' })
     ).toBeInTheDocument();
 
-    // Select the task.
-    await user.click(document.getElementById('checkbox-task-1'));
+    await user.click(screen.getByRole('button', { name: /log out/i }));
+    expect(screen.getByRole('button', { name: 'Log In' })).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(screen.queryByRole('cell', { name: 'Homework' })).toBeNull();
+  });
 
-    // Open the move dialog.
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Move Task To A Different List',
-      })
+  it('logs out with a message when the server rejects the token', async () => {
+    const { routes } = installApi({ tasks: [activeTask] });
+    routes.set('GET http://localhost:8000/tasks', () => jsonResponse({}, 401));
+
+    render(<MyApp />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your session has expired.'
+    );
+    expect(localStorage.getItem('token')).toBeNull();
+  });
+
+  it('ignores a resonse from previous session after switching users', async () => {
+    const user = userEvent.setup();
+    const { routes } = installApi({ tasks: [activeTask] });
+    let resolvePost;
+    routes.set(
+      'POST http://localhost:8000/tasks',
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        })
+    );
+    routes.set('POST http://localhost:8000/login', () =>
+      jsonResponse({ token: 'token-b' })
     );
 
-    const dialog = screen.getByRole('dialog', {
-      name: 'Choose a list to move task(s) to',
-    });
+    await openApp();
+    await user.type(screen.getByLabelText('Task'), 'Late task');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(resolvePost).toBeDefined());
 
-    // Choose the destination list.
-    await user.click(within(dialog).getByRole('button', { name: 'Personal' }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.type(await screen.findByLabelText('Username'), 'userB');
+    await user.type(screen.getByLabelText('Password'), 'pw');
+    await user.click(screen.getByRole('button', { name: 'Log In' }));
+    await screen.findByRole('heading', { name: list.name });
 
-    // Verify the request sent to the backend.
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:8000/lists/list-2/move-tasks',
-        expect.objectContaining({
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer test-token',
-          },
-          body: JSON.stringify({
-            taskId: 'task-1',
-          }),
-        })
+    await act(async () => {
+      resolvePost(
+        jsonResponse({ _id: 'late', name: 'Late task', listId: list._id }, 201)
       );
     });
 
-    // Verify the task disappears from the current list.
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('cell', { name: 'Homework' })
-      ).not.toBeInTheDocument();
-    });
+    expect(screen.queryByRole('cell', { name: 'Late task' })).toBeNull();
+    expect(localStorage.getItem('token')).toBe('token-b');
   });
 });

@@ -12,6 +12,8 @@ import {
   moveTasks,
   updateTask,
   updateDeadline,
+  updateRepeat,
+  advanceDeadline,
   deleteTask,
   permanentlyDeleteTask,
   archiveTask,
@@ -75,6 +77,16 @@ describe('Task timestamps', () => {
   it('defines an optional deadline date field', () => {
     expect(Task.schema.path('deadline').instance).toBe('Date');
     expect(Task.schema.path('deadline').defaultValue).toBeNull();
+  });
+
+  it('defines a repeat frequency that defaults to never', () => {
+    expect(Task.schema.path('repeat').instance).toBe('String');
+    expect(Task.schema.path('repeat').defaultValue).toBe('never');
+    expect(Task.schema.path('repeat').enumValues).toEqual([
+      'never',
+      'daily',
+      'weekly',
+    ]);
   });
 });
 
@@ -509,6 +521,24 @@ describe('updateTask', () => {
   });
 });
 
+describe('updateRepeat', () => {
+  it('updates and returns the task repeat value', async () => {
+    const updatedTask = { ...sampleTask, repeat: 'daily' };
+    mockingoose(Task).toReturn(sampleTask, 'findOne');
+    mockingoose(Task).toReturn(updatedTask, 'save');
+
+    const task = await updateRepeat(taskId, 'daily');
+
+    expect(task.repeat).toBe('daily');
+  });
+
+  it('returns null when no task matches the given ID', async () => {
+    mockingoose(Task).toReturn(null, 'findOne');
+
+    await expect(updateRepeat(taskId, 'weekly')).resolves.toBeNull();
+  });
+});
+
 describe('updateDeadline', () => {
   it('updates and returns the task deadline', async () => {
     const deadline = new Date('2027-01-15T12:30:00.000Z');
@@ -540,6 +570,32 @@ describe('updateDeadline', () => {
     await expect(updateDeadline(taskId, null)).rejects.toThrow(
       'Deadline save failed'
     );
+  });
+});
+
+describe('advanceDeadline', () => {
+  it('updates only the matching recurring deadline', async () => {
+    const expectedDeadline = new Date('2027-01-15T12:30:00.000Z');
+    const deadline = new Date('2027-01-16T12:30:00.000Z');
+    const updatedTask = { ...sampleTask, repeat: 'daily', deadline };
+    mockingoose(Task).toReturn((query) => {
+      expect(query.getQuery()).toEqual({
+        _id: taskId,
+        deadline: expectedDeadline,
+        repeat: 'daily',
+      });
+      expect(query.getUpdate()).toEqual({ $set: { deadline } });
+      return updatedTask;
+    }, 'findOneAndUpdate');
+
+    const task = await advanceDeadline(
+      taskId,
+      expectedDeadline,
+      'daily',
+      deadline
+    );
+
+    expect(task.deadline).toEqual(deadline);
   });
 });
 

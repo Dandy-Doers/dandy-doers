@@ -167,6 +167,22 @@ function updateDeadline(id, deadline) {
   });
 }
 
+function updateRepeat(id, repeat) {
+  return taskModel.findById(id).then((task) => {
+    if (!task) return null;
+    task.repeat = repeat;
+    return task.save();
+  });
+}
+
+function advanceDeadline(id, expectedDeadline, expectedRepeat, deadline) {
+  return taskModel.findOneAndUpdate(
+    { _id: id, deadline: expectedDeadline, repeat: expectedRepeat },
+    { $set: { deadline } },
+    { new: true, runValidators: true }
+  );
+}
+
 function archiveTask(id) {
   return taskModel.findById(id).then((task) => {
     if (!task) return null;
@@ -245,6 +261,8 @@ export {
   addTask,
   updateTask,
   updateDeadline,
+  updateRepeat,
+  advanceDeadline,
   deleteTask,
   permanentlyDeleteTask,
   archiveTask,

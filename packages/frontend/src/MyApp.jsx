@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Table from './Table';
 import Form from './Form';
 import './ToDoList.css';
@@ -9,9 +9,20 @@ import SearchBar from './SearchBar';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import Login from './Login';
+import PomodoroTimer from './PomodoroTimer';
+import AlertVolumeSettings from './AlertVolumeSettings';
+import {
+  ALERT_SETTINGS_KEY,
+  playAlertSound,
+  readAlertSettings,
+} from './AlertSounds';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
+
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
 
 function getUpcomingSettings() {
   try {
@@ -42,6 +53,9 @@ function MyApp() {
   const [isCreateListOpen, setIsCreateListOpen] = useState(false);
   const [isUpcomingSettingsOpen, setIsUpcomingSettingsOpen] = useState(false);
   const [upcomingSettings, setUpcomingSettings] = useState(getUpcomingSettings);
+  const [isAlertVolumeSettingsOpen, setIsAlertVolumeSettingsOpen] =
+    useState(false);
+  const [alertSettings, setAlertSettings] = useState(readAlertSettings);
   const [upcomingClock, setUpcomingClock] = useState(null);
   const [upcomingDraftMode, setUpcomingDraftMode] = useState(
     upcomingSettings.mode
@@ -63,7 +77,9 @@ function MyApp() {
 
   //starts as null then wehn user clicks the edit icon set taskDetailsId to the task's id
   const [taskDetailsId, setTaskDetailsId] = useState(null);
+  const [dueTaskQueue, setDueTaskQueue] = useState([]);
   const expiredDeadlineRequests = useRef(new Set());
+  const expiredDeadlineAlerts = useRef(new Set());
 
   const [archivedTasks, setArchivedTasks] = useState([]);
 
@@ -78,6 +94,12 @@ function MyApp() {
   const [token, setToken] = useState(
     localStorage.getItem('token') ?? INVALID_TOKEN
   );
+
+  const tokenRef = useRef(token);
+
+  useEffect(() => {
+    localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(alertSettings));
+  }, [alertSettings]);
 
   useEffect(() => {
     const hasSelectedPeriod =
@@ -98,21 +120,25 @@ function MyApp() {
 
   function saveToken(newToken) {
     localStorage.setItem('token', newToken);
+    tokenRef.current = newToken;
     setToken(newToken);
   }
 
   const [message, setMessage] = useState('');
 
-  function addAuthHeader(otherHeaders = {}) {
-    if (token === INVALID_TOKEN) {
-      return otherHeaders;
-    } else {
-      return {
-        ...otherHeaders,
-        Authorization: `Bearer ${token}`,
-      };
-    }
-  }
+  const addAuthHeader = useCallback(
+    (otherHeaders = {}) => {
+      if (token === INVALID_TOKEN) {
+        return otherHeaders;
+      } else {
+        return {
+          ...otherHeaders,
+          Authorization: `Bearer ${token}`,
+        };
+      }
+    },
+    [token]
+  );
 
   function loginUser(creds) {
     return fetch(`http://localhost:8000/login`, {
@@ -242,7 +268,7 @@ function MyApp() {
     setIsCreatingList(true);
     setListCreateError('');
     try {
-      const response = await fetch('http://localhost:8000/lists', {
+      const response = await authFetch('http://localhost:8000/lists', {
         method: 'POST',
         headers: addAuthHeader({
           'Content-Type': 'application/json',
@@ -276,7 +302,7 @@ function MyApp() {
     setIsDeletingList(true);
     setListDeleteError('');
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8000/lists/${currentList._id}`,
         { method: 'DELETE', headers: addAuthHeader() }
       );
@@ -321,12 +347,12 @@ function MyApp() {
     }, 10000);
   };
 
-  const dismissPopup = () => {
+  const dismissPopup = useCallback(() => {
     clearTimeout(popupTimeout.current);
     setPopupMessage('');
     setPopupUndo(null);
     setPopupTaskId(null);
-  };
+  }, []);
 
   const dismissPopupForTask = (id) => {
     if (popupTaskId === id) {
@@ -334,8 +360,58 @@ function MyApp() {
     }
   };
 
+  const logout = useCallback((reason = '') => {
+    localStorage.removeItem('token');
+    tokenRef.current = INVALID_TOKEN;
+    setToken(INVALID_TOKEN);
+
+    setTasks([]);
+    setLists([]);
+    setArchivedTasks([]);
+    setDeletedTasks([]);
+    setSelectedListId(null);
+    setSelectedTaskId([]);
+
+    setEditingId(null);
+    setTaskDetailsId(null);
+    setIsMoveTaskOpen(false);
+    setIsCreateListOpen(false);
+    setIsDeleteListOpen(false);
+    dismissPopup();
+
+    setIsCreatingList(false);
+    setIsDeletingList(false);
+    setListCreateError('');
+    setListDeleteError('');
+    setListRenameError('');
+    setEditingListId(null);
+    expiredDeadlineRequests.current.clear();
+
+    setMessage(reason);
+  }, [dismissPopup]);
+
+  const authFetch = useCallback(
+    async (url, options = {}) => {
+      const requestToken = token;
+      const response = await fetch(url, {
+        ...options,
+        headers: addAuthHeader(options.headers),
+      });
+      // stale response from a previous session: ignore it
+      if (tokenRef.current !== requestToken) {
+        return new Promise(() => {});
+      }
+
+      if (response.status === 401 && requestToken !== INVALID_TOKEN) {
+        logout('Your session has expired. Log in again.');
+      }
+      return response;
+    },
+    [token, addAuthHeader, logout]
+  );
+
   function postTask(job) {
-    const promise = fetch('http://localhost:8000/tasks', {
+    const promise = authFetch('http://localhost:8000/tasks', {
       method: 'POST',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -348,7 +424,7 @@ function MyApp() {
   function archiveTask(id) {
     // archives a task with the given id
     console.log('Archive clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(`http://localhost:8000/tasks/${id}/archive`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}/archive`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -384,7 +460,7 @@ function MyApp() {
   function deleteTask(id) {
     // deletes a task with the given id
     console.log('Delete clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(`http://localhost:8000/tasks/${id}/delete`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}/delete`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -424,7 +500,7 @@ function MyApp() {
   function restoreArchivedTask(id) {
     // restores an archived task with the given id
     console.log('Restore clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(
+    const promise = authFetch(
       `http://localhost:8000/tasks/${id}/restore-archived`,
       {
         method: 'PUT',
@@ -458,13 +534,16 @@ function MyApp() {
   function restoreDeletedTask(id) {
     // restores an deleted task with the given id
     console.log('Restore deleted clicked:', id); // for debugging purposes, remove later
-    const promise = fetch(`http://localhost:8000/tasks/${id}/restore-deleted`, {
-      method: 'PUT',
-      headers: addAuthHeader({
-        'Content-type': 'application/json',
-      }),
-      body: JSON.stringify({ deleted: false }),
-    });
+    const promise = authFetch(
+      `http://localhost:8000/tasks/${id}/restore-deleted`,
+      {
+        method: 'PUT',
+        headers: addAuthHeader({
+          'Content-type': 'application/json',
+        }),
+        body: JSON.stringify({ deleted: false }),
+      }
+    );
 
     promise
       .then((response) => {
@@ -488,7 +567,7 @@ function MyApp() {
 
   function removeOneTask(id) {
     // removes a task with the given id
-    const promise = fetch(`http://localhost:8000/tasks/${id}`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
       method: 'DELETE',
       headers: addAuthHeader(),
     });
@@ -515,7 +594,7 @@ function MyApp() {
   ///
   function updateOneTask(id, newEdit) {
     // updates a task's name for given id
-    const promise = fetch(`http://localhost:8000/tasks/${id}`, {
+    const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -550,9 +629,9 @@ function MyApp() {
 
   //
   async function updateTaskDetails(id, updatedFields) {
-    const { deadline, ...taskFields } = updatedFields;
+    const { deadline, repeat, ...taskFields } = updatedFields;
     try {
-      const response = await fetch(`http://localhost:8000/tasks/${id}`, {
+      const response = await authFetch(`http://localhost:8000/tasks/${id}`, {
         method: 'PUT',
         headers: addAuthHeader({
           'Content-type': 'application/json',
@@ -565,7 +644,7 @@ function MyApp() {
 
       let updatedTask = await response.json();
       if (Object.hasOwn(updatedFields, 'deadline')) {
-        const deadlineResponse = await fetch(
+        const deadlineResponse = await authFetch(
           `http://localhost:8000/tasks/${id}/deadline`,
           {
             method: 'PUT',
@@ -583,6 +662,25 @@ function MyApp() {
         updatedTask = await deadlineResponse.json();
       }
 
+      if (Object.hasOwn(updatedFields, 'repeat')) {
+        const repeatResponse = await fetch(
+          `http://localhost:8000/tasks/${id}/repeat`,
+          {
+            method: 'PUT',
+            headers: addAuthHeader({
+              'Content-type': 'application/json',
+            }),
+            body: JSON.stringify({ repeat }),
+          }
+        );
+        if (repeatResponse.status !== 200) {
+          throw new Error(
+            `Unable to update task repeat (${repeatResponse.status}).`
+          );
+        }
+        updatedTask = await repeatResponse.json();
+      }
+
       setTasks((currentTasks) =>
         currentTasks.map((task) => (task._id === id ? updatedTask : task))
       );
@@ -593,12 +691,77 @@ function MyApp() {
     }
   }
 
-  async function clearExpiredDeadline(id, expiredDeadline) {
+  async function clearExpiredDeadline(
+    id,
+    expiredDeadline,
+    repeat = 'never',
+    taskName
+  ) {
     if (expiredDeadlineRequests.current.has(id)) return;
     expiredDeadlineRequests.current.add(id);
 
+    const alertKey = `${id}:${expiredDeadline}`;
+    if (!expiredDeadlineAlerts.current.has(alertKey)) {
+      expiredDeadlineAlerts.current.add(alertKey);
+      playAlertSound(alertSettings.taskDeadline, 'task deadline');
+      const dueTask = tasks.find((task) => String(task._id) === String(id));
+      const dueList = lists.find(
+        (list) => String(list._id) === String(dueTask?.listId)
+      );
+      setDueTaskQueue((currentQueue) => [
+        ...currentQueue,
+        {
+          id,
+          name: dueTask?.name ?? taskName ?? 'Untitled task',
+          listName: dueList?.name ?? 'Unknown list',
+        },
+      ]);
+    }
+
     try {
-      const response = await fetch(
+      if (repeat === 'daily' || repeat === 'weekly') {
+        await wait(5000);
+
+        const nextDeadline = new Date(expiredDeadline);
+        nextDeadline.setDate(
+          nextDeadline.getDate() + (repeat === 'daily' ? 1 : 7)
+        );
+
+        const response = await authFetch(
+          `http://localhost:8000/tasks/${id}/deadline/advance`,
+          {
+            method: 'PUT',
+            headers: addAuthHeader({
+              'Content-Type': 'application/json',
+            }),
+            body: JSON.stringify({
+              deadline: nextDeadline.toISOString(),
+              expectedDeadline: expiredDeadline,
+              expectedRepeat: repeat,
+            }),
+          }
+        );
+        if (response.status === 409) return;
+        if (response.status !== 200) {
+          throw new Error(
+            `Unable to advance task deadline (${response.status}).`
+          );
+        }
+
+        const updatedTask = await response.json();
+        setTasks((currentTasks) =>
+          currentTasks.map((task) =>
+            task._id === id &&
+            task.deadline === expiredDeadline &&
+            task.repeat === repeat
+              ? updatedTask
+              : task
+          )
+        );
+        return;
+      }
+
+      const response = await authFetch(
         `http://localhost:8000/tasks/${id}/deadline`,
         {
           method: 'PUT',
@@ -637,7 +800,7 @@ function MyApp() {
 
     setListRenameError('');
     try {
-      const response = await fetch(`http://localhost:8000/lists/${id}`, {
+      const response = await authFetch(`http://localhost:8000/lists/${id}`, {
         method: 'PUT',
         headers: addAuthHeader({
           'Content-Type': 'application/json',
@@ -769,6 +932,12 @@ function MyApp() {
     .sort(
       (a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime()
     );
+  function updateAlertSettings(alertType, nextSettings) {
+    setAlertSettings((currentSettings) => ({
+      ...currentSettings,
+      [alertType]: nextSettings,
+    }));
+  }
 
   const isUpcomingPeriodValid =
     Number.isInteger(Number(upcomingDraftDays)) &&
@@ -807,7 +976,7 @@ function MyApp() {
     });
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8000/lists/${currentList._id}/reorder-tasks`,
         {
           method: 'PUT',
@@ -904,7 +1073,12 @@ function MyApp() {
                             deadline={task.deadline}
                             className="task-deadline-countdown task-deadline-countdown-list"
                             onExpire={() =>
-                              clearExpiredDeadline(task._id, task.deadline)
+                              clearExpiredDeadline(
+                                task._id,
+                                task.deadline,
+                                task.repeat ?? 'never',
+                                task.name
+                              )
                             }
                           />
                         </td>
@@ -923,6 +1097,17 @@ function MyApp() {
             </button>
           </div>
 
+          <div className="pomodoro-sidebar-controls">
+            <PomodoroTimer alertSettings={alertSettings.pomodoro} />
+            <button
+              className="upcoming-settings-trigger alert-volume-settings-trigger"
+              type="button"
+              onClick={() => setIsAlertVolumeSettingsOpen(true)}
+            >
+              Alert Volume Settings
+            </button>
+          </div>
+
           <div>
             <ListSection
               lists={lists}
@@ -937,6 +1122,16 @@ function MyApp() {
               onClick={openCreateListDialog}
             >
               + Add List
+            </button>
+          </div>
+          <div className="sidebar-footer">
+            <button
+              className="logout-button"
+              type="button"
+              onClick={() => logout()}
+            >
+              <LogoutIcon />
+              Log out
             </button>
           </div>
         </aside>
@@ -1146,6 +1341,14 @@ function MyApp() {
         </div>
       )}
 
+      {isAlertVolumeSettingsOpen && (
+        <AlertVolumeSettings
+          settings={alertSettings}
+          onChange={updateAlertSettings}
+          onClose={() => setIsAlertVolumeSettingsOpen(false)}
+        />
+      )}
+
       <dialog
         ref={createListDialogRef}
         className="list-dialog"
@@ -1249,6 +1452,31 @@ function MyApp() {
           closeTaskDetails={() => setTaskDetailsId(null)}
         />
       )}
+
+      {dueTaskQueue.length > 0 && (
+        <div className="task-details-bg">
+          <section
+            className="task-details-popup pomodoro-popup task-due-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="task-due-message"
+          >
+            <p id="task-due-message">
+              The task {dueTaskQueue[0].name} from the list{' '}
+              {dueTaskQueue[0].listName} is due.
+            </p>
+            <button
+              className="upcoming-settings-apply pomodoro-alert-confirm"
+              type="button"
+              onClick={() =>
+                setDueTaskQueue((currentQueue) => currentQueue.slice(1))
+              }
+            >
+              OK
+            </button>
+          </section>
+        </div>
+      )}
     </>
   );
 }
@@ -1285,6 +1513,20 @@ function TrashIcon() {
         fill="currentColor"
         stroke="currentColor"
         strokeWidth="0.5"
+      />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path
+        d="M14 17V19C14 19.5304 13.7893 20.0391 13.4142 20.4142C13.0391 20.7893 12.5304 21 12 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H12C12.5304 3 13.0391 3.21071 13.4142 3.58579C13.7893 3.96086 14 4.46957 14 5V7M18 9L21 12L18 15M21 12H11"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
