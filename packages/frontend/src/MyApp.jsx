@@ -186,70 +186,6 @@ function MyApp() {
       .catch((error) => setMessage(`Signup Error: ${error}`));
   }
 
-  useEffect(() => {
-    if (token === INVALID_TOKEN) return;
-
-    let cancelled = false;
-    const headers = addAuthHeader();
-
-    async function loadTasks() {
-      try {
-        const response = await fetch('http://localhost:8000/tasks', {
-          headers,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Unable to load tasks (${response.status}).`);
-        }
-
-        const loadedTasks = await response.json();
-
-        if (cancelled) return;
-
-        setTasks(loadedTasks.filter((task) => !task.archived && !task.deleted));
-
-        setArchivedTasks(
-          loadedTasks.filter((task) => task.archived && !task.deleted)
-        );
-
-        setDeletedTasks(loadedTasks.filter((task) => task.deleted));
-      } catch (error) {
-        console.error('Could not load tasks:', error);
-      }
-    }
-
-    async function loadLists() {
-      try {
-        const response = await fetch('http://localhost:8000/lists', {
-          headers,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Unable to load lists (${response.status}).`);
-        }
-
-        const loadedLists = await response.json();
-
-        if (cancelled) return;
-
-        setLists(loadedLists);
-
-        setSelectedListId(
-          (currentId) => currentId ?? loadedLists[0]?._id ?? null
-        );
-      } catch (error) {
-        console.error('Could not load lists:', error);
-      }
-    }
-
-    loadTasks();
-    loadLists();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, addAuthHeader]);
-
   async function createList(event) {
     event.preventDefault();
     const name = newListName.trim();
@@ -405,6 +341,65 @@ function MyApp() {
     },
     [token, addAuthHeader, logout]
   );
+
+  useEffect(() => {
+    if (token === INVALID_TOKEN) return;
+
+    let cancelled = false;
+
+    async function loadTasks() {
+      try {
+        const response = await authFetch('http://localhost:8000/tasks');
+
+        if (!response.ok) {
+          throw new Error(`Unable to load tasks (${response.status}).`);
+        }
+
+        const loadedTasks = await response.json();
+
+        if (cancelled) return;
+
+        setTasks(loadedTasks.filter((task) => !task.archived && !task.deleted));
+
+        setArchivedTasks(
+          loadedTasks.filter((task) => task.archived && !task.deleted)
+        );
+
+        setDeletedTasks(loadedTasks.filter((task) => task.deleted));
+      } catch (error) {
+        console.error('Could not load tasks:', error);
+      }
+    }
+
+    async function loadLists() {
+      try {
+        const response = await authFetch('http://localhost:8000/lists');
+
+        if (!response.ok) {
+          throw new Error(`Unable to load lists (${response.status}).`);
+        }
+
+        const loadedLists = await response.json();
+
+        if (cancelled) return;
+
+        setLists(loadedLists);
+
+        setSelectedListId(
+          (currentId) => currentId ?? loadedLists[0]?._id ?? null
+        );
+      } catch (error) {
+        console.error('Could not load lists:', error);
+      }
+    }
+
+    loadTasks();
+    loadLists();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, authFetch]);
 
   function postTask(job) {
     const promise = authFetch('http://localhost:8000/tasks', {
