@@ -556,6 +556,32 @@ function MyApp() {
       });
   }
 
+  async function setTaskCompleted(id, completed) {
+    try {
+      const response = await authFetch(
+        `http://localhost:8000/tasks/${id}/complete`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-type': 'application/json',
+          },
+          body: JSON.stringify({ completed }),
+        }
+      );
+      if (response.status !== 200) {
+        throw new Error(`Unable to update task (${response.status}).`);
+      }
+      const updatedTask = await response.json();
+      setTasks((previous) =>
+        previous.map((task) =>
+          task._id === id ? { ...task, completed: updatedTask.completed } : task
+        )
+      );
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
   function removeOneTask(id) {
     // removes a task with the given id
     const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
@@ -1215,6 +1241,7 @@ function MyApp() {
                     lists={lists}
                     selectedListId={selectedListId}
                     moveTaskToList={moveTaskToList}
+                    setTaskCompleted={setTaskCompleted}
                   />
                 )}
                 <Form handleSubmit={updateList} />

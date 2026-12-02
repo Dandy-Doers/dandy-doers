@@ -9,6 +9,7 @@ function TableHeader(props) {
   return (
     <thead>
       <tr>
+        <th className="task-complete-cell"></th>
         <th className="task-checkbox-cell">
           <label htmlFor="select-all">
             <input
@@ -200,6 +201,19 @@ function TableBody(props) {
           setDropTargetId(null);
         }}
       >
+        <td className="task-complete-cell">
+          <button
+            type="button"
+            className={`task-complete-button ${
+              row.completed ? 'is-completed' : ''
+            }`}
+            aria-label="Complete task"
+            aria-pressed={Boolean(row.completed)}
+            onClick={() => props.setTaskCompleted(row._id, !row.completed)}
+          >
+            {row.completed && <CheckIcon />}
+          </button>
+        </td>
         <td className="task-checkbox-cell">
           <label htmlFor={`checkbox-${row._id}`}>
             <input
@@ -308,7 +322,7 @@ function TableBody(props) {
         setDropTargetId(null);
       }}
     >
-      <td colSpan="3"></td>
+      <td colSpan="4"></td>
     </tr>
   );
   return (
@@ -352,9 +366,24 @@ function Table(props) {
           editingId={props.editingId}
           setEditingId={props.setEditingId}
           setTaskDetailsId={props.setTaskDetailsId}
+          setTaskCompleted={props.setTaskCompleted}
         />
       </table>
     </>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="m3 8 3 3 7-7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

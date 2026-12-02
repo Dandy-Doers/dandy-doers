@@ -19,6 +19,7 @@ import {
   getArchivedTasks,
   restoreArchivedTask,
   restoreDeletedTask,
+  setTaskCompleted,
   getDeletedTasks,
   updateTaskListId,
 } from './task-services.js';
@@ -301,6 +302,26 @@ app.put('/tasks/:id/restore-deleted', (req, res) => {
     .catch((error) => {
       console.error('Could not restore deleted task: ', error);
       res.status(500).send('Could not restore deleted task.');
+    });
+});
+app.put('/tasks/:id/complete', (req, res) => {
+  //marks a task as completed or not completed
+  const { completed } = req.body ?? {};
+  if (typeof completed !== 'boolean') {
+    return res.status(400).send('Completed must be true or false.');
+  }
+
+  setTaskCompleted(req.params.id, completed)
+    .then((task) =>
+      task
+        ? res.status(200).json(task)
+        : res
+            .status(404)
+            .send('Task not found. Cannot update completed status.')
+    )
+    .catch((error) => {
+      console.error('Could not update completed status: ', error);
+      res.status(500).send('Could not update completed status.');
     });
 });
 app.put('/tasks/:id', (req, res) => {

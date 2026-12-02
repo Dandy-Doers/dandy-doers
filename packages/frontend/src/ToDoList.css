@@ -1704,3 +1704,52 @@ input.search-bar {
   outline-offset: 4ch;
   text-decoration: underline;
 }
+
+/* task complete circle */
+.task-complete-cell {
+  width: 1%;
+  white-space: nowrap;
+  padding-right: 0;
+}
+
+.task-complete-button,
+.task-complete-button:hover,
+.task-complete-button:focus,
+.task-complete-button:active {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #9e8eab;
+  border-radius: 50%;
+  background: #fff;
+  color: #3a3042;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.task-complete-button:hover {
+  border-color: #594b65;
+}
+
+.task-complete-button.is-completed,
+.task-complete-button.is-completed:hover,
+.task-complete-button.is-completed:focus,
+.task-complete-button.is-completed:active {
+  border-color: #ffdf8c;
+  background: #ffdf8c;
+}
+
+.task-complete-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.task-complete-button:focus-visible {
+  outline: 2px solid #9e8eab;
+  outline-offset: 2px;
+}
