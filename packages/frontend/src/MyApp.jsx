@@ -682,7 +682,7 @@ function MyApp() {
 
   
 async function moveTaskToList(id, targetListId) {
-  console.log('MOVE FUNCTION CALLED');
+  console.log('Move function called');
   console.log('Task:', id);
   console.log('Destination:', targetListId);
 
