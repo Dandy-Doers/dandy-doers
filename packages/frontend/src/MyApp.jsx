@@ -920,7 +920,9 @@ function MyApp() {
         return true;
       }
 
-      const now = upcomingClock ?? Date.now();
+      const now = upcomingClock;
+      if (now === null) return false;
+
       const endTime = now + upcomingSettings.days * 24 * 60 * 60 * 1000;
 
       return deadlineTime >= now && deadlineTime <= endTime;
