@@ -159,6 +159,7 @@ function TableBody(props) {
         draggable={true}
         onDragStart={(event) => {
           draggedTaskId.current = row._id;
+          event.dataTransfer.setData('text/plain', row._id);
           event.dataTransfer.effectAllowed = 'move';
 
           // Use only the task row as the drag preview

@@ -682,7 +682,11 @@ function MyApp() {
 
   
 async function moveTaskToList(id, targetListId) {
-  if (!currentList || !targetListId) return;
+  console.log('MOVE FUNCTION CALLED');
+  console.log('Task:', id);
+  console.log('Destination:', targetListId);
+
+  if (!targetListId) return;
 
   try {
     const response = await fetch(
@@ -696,22 +700,25 @@ async function moveTaskToList(id, targetListId) {
       }
     );
 
-    if (response.status !== 200) {
-      throw new Error(
-        `Unable to move task to a different list (${response.status}).`
-      );
+    console.log('Backend response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Backend error:', errorText);
+      throw new Error(`Unable to move task (${response.status}).`);
     }
 
     const movedTask = await response.json();
+    console.log('Moved task:', movedTask);
 
     setTasks((previous) =>
       previous.map((task) =>
-        task._id === id ? movedTask : task
+        String(task._id) === String(id) ? movedTask : task
       )
     );
 
     setSelectedTaskId((previous) =>
-      previous.filter((taskId) => taskId !== id)
+      previous.filter((taskId) => String(taskId) !== String(id))
     );
   } catch (error) {
     console.error('Could not move task:', error);
@@ -927,10 +934,11 @@ const upcomingTasks = tasks
 
           <div>
             <ListSection
-              lists={lists}
-              selectedListId={currentList?._id}
-              onSelectList={setSelectedListId}
-              setSelectedTaskId={setSelectedTaskId}
+            lists={lists}
+            selectedListId={selectedListId}
+            onSelectList={setSelectedListId}
+            setSelectedTaskId={setSelectedTaskId}
+            moveTaskToList={moveTaskToList}
             />
             <button
               className="add-list-button"
