@@ -125,88 +125,83 @@ describe('reorderTasks', () => {
   });
 });
 
-
 describe('moveTasks', () => {
-  
-it('moves a task to the destination list and updates task positions', async () => {
-  const remainingTask = {
-    ...sampleTask2,
-    position: 3,
-  };
+  it('moves a task to the destination list and updates task positions', async () => {
+    const remainingTask = {
+      ...sampleTask2,
+      position: 3,
+    };
 
-  const destinationTaskWithPosition = {
-    ...destinationTask,
-    position: 2,
-  };
+    const destinationTaskWithPosition = {
+      ...destinationTask,
+      position: 2,
+    };
 
-  const movedTask = {
-    ...sampleTask,
-    listId: destinationListId,
-    position: 3,
-  };
+    const movedTask = {
+      ...sampleTask,
+      listId: destinationListId,
+      position: 3,
+    };
 
-  // Find the task being moved
-  mockingoose(Task).toReturn(sampleTask, 'findOne');
+    // Find the task being moved
+    mockingoose(Task).toReturn(sampleTask, 'findOne');
 
-  // Verify that the destination list exists
-  mockingoose(List).toReturn(destinationList, 'findOne');
+    // Verify that the destination list exists
+    mockingoose(List).toReturn(destinationList, 'findOne');
 
-  // Return the remaining tasks from the original list
-  // and the existing tasks from the destination list
-  mockingoose(Task).toReturn((query) => {
-    const filter = query.getQuery();
+    // Return the remaining tasks from the original list
+    // and the existing tasks from the destination list
+    mockingoose(Task).toReturn((query) => {
+      const filter = query.getQuery();
 
-    if (String(filter.listId) === listId) {
-      expect(filter._id.$ne.toString()).toBe(taskId);
-      expect(filter.archived).toBe(false);
-      expect(filter.deleted).toBe(false);
+      if (String(filter.listId) === listId) {
+        expect(filter._id.$ne.toString()).toBe(taskId);
+        expect(filter.archived).toBe(false);
+        expect(filter.deleted).toBe(false);
 
-      return [remainingTask];
-    }
+        return [remainingTask];
+      }
 
-    if (String(filter.listId) === destinationListId) {
-      expect(filter.archived).toBe(false);
-      expect(filter.deleted).toBe(false);
+      if (String(filter.listId) === destinationListId) {
+        expect(filter.archived).toBe(false);
+        expect(filter.deleted).toBe(false);
 
-      return [destinationTaskWithPosition];
-    }
+        return [destinationTaskWithPosition];
+      }
 
-    return [];
-  }, 'find');
+      return [];
+    }, 'find');
 
-  // Check that the original list's task positions are updated
-  const bulkWriteSpy = jest
-    .spyOn(Task, 'bulkWrite')
-    .mockResolvedValue({ acknowledged: true });
+    // Check that the original list's task positions are updated
+    const bulkWriteSpy = jest
+      .spyOn(Task, 'bulkWrite')
+      .mockResolvedValue({ acknowledged: true });
 
-  // Mock saving the moved task
-  mockingoose(Task).toReturn(movedTask, 'save');
+    // Mock saving the moved task
+    mockingoose(Task).toReturn(movedTask, 'save');
 
-  const task = await moveTasks(taskId, destinationListId);
+    const task = await moveTasks(taskId, destinationListId);
 
-  // Check the moved task's list ID and position
-  expect(task.listId.toString()).toBe(destinationListId);
-  expect(task.position).toBe(3);
-  expect(task._id.toString()).toBe(taskId);
+    // Check the moved task's list ID and position
+    expect(task.listId.toString()).toBe(destinationListId);
+    expect(task.position).toBe(3);
+    expect(task._id.toString()).toBe(taskId);
 
-  // Check that the remaining original task is moved to position 0
-  expect(bulkWriteSpy).toHaveBeenCalledTimes(1);
+    // Check that the remaining original task is moved to position 0
+    expect(bulkWriteSpy).toHaveBeenCalledTimes(1);
 
-  const operations = bulkWriteSpy.mock.calls[0][0];
+    const operations = bulkWriteSpy.mock.calls[0][0];
 
-  expect(operations).toHaveLength(1);
+    expect(operations).toHaveLength(1);
 
-  expect(String(operations[0].updateOne.filter._id))
-    .toBe(taskId2);
+    expect(String(operations[0].updateOne.filter._id)).toBe(taskId2);
 
-  expect(String(operations[0].updateOne.filter.listId))
-    .toBe(listId);
+    expect(String(operations[0].updateOne.filter.listId)).toBe(listId);
 
-  expect(operations[0].updateOne.update).toEqual({
-    $set: { position: 0 },
+    expect(operations[0].updateOne.update).toEqual({
+      $set: { position: 0 },
+    });
   });
-});
-
 
   it('returns null when the task does not exist', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
@@ -276,14 +271,11 @@ it('moves a task to the destination list and updates task positions', async () =
   });
 
   it('propagates an error when looking up the task fails', async () => {
-    mockingoose(Task).toReturn(
-      new Error('Move task lookup failed'),
-      'findOne'
-    );
+    mockingoose(Task).toReturn(new Error('Move task lookup failed'), 'findOne');
 
-    await expect(
-      moveTasks(taskId, destinationListId)
-    ).rejects.toThrow('Move task lookup failed');
+    await expect(moveTasks(taskId, destinationListId)).rejects.toThrow(
+      'Move task lookup failed'
+    );
   });
 
   it('propagates an error when looking up the destination list fails', async () => {
@@ -294,12 +286,11 @@ it('moves a task to the destination list and updates task positions', async () =
       'findOne'
     );
 
-    await expect(
-      moveTasks(taskId, destinationListId)
-    ).rejects.toThrow('Destination list lookup failed');
+    await expect(moveTasks(taskId, destinationListId)).rejects.toThrow(
+      'Destination list lookup failed'
+    );
   });
 });
-
 
 describe('getTasks', () => {
   it('returns all tasks when no name is provided', async () => {

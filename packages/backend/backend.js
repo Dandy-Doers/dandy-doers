@@ -228,8 +228,6 @@ app.put('/lists/:id/move-tasks', (req, res) => {
     });
 });
 
-
-
 app.put('/lists/:id', (req, res) => {
   // updates list name with a given list id and list name
   updateListName(req.params.id, req.body)

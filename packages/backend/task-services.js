@@ -53,8 +53,6 @@ async function reorderTasks(listId, taskIds) {
   return taskModel.find({ listId: listId }).sort({ position: 1 });
 }
 
-
-
 async function moveTasks(taskId, newListId) {
   // Find the task to move
   const task = await taskModel.findOne({
@@ -79,12 +77,14 @@ async function moveTasks(taskId, newListId) {
   }
 
   // Find remaining tasks in the original list
-  const oldListTasks = await taskModel.find({
-    listId: oldListId,
-    _id: { $ne: taskId },
-    archived: false,
-    deleted: false,
-  }).sort({ position: 1 });
+  const oldListTasks = await taskModel
+    .find({
+      listId: oldListId,
+      _id: { $ne: taskId },
+      archived: false,
+      deleted: false,
+    })
+    .sort({ position: 1 });
 
   // Update positions in the original list
   const operations = oldListTasks.map((task, index) => ({
@@ -105,16 +105,19 @@ async function moveTasks(taskId, newListId) {
   }
 
   // Find tasks in the destination list
-  const newListTasks = await taskModel.find({
-    listId: newListId,
-    archived: false,
-    deleted: false,
-  }).sort({ position: 1 });
+  const newListTasks = await taskModel
+    .find({
+      listId: newListId,
+      archived: false,
+      deleted: false,
+    })
+    .sort({ position: 1 });
 
   // Determine the new position
-  const newPosition = newListTasks.length === 0
-    ? 0
-    : newListTasks[newListTasks.length - 1].position + 1;
+  const newPosition =
+    newListTasks.length === 0
+      ? 0
+      : newListTasks[newListTasks.length - 1].position + 1;
 
   // Update the task's list ID and position
   task.listId = newListId;
@@ -126,7 +129,6 @@ async function moveTasks(taskId, newListId) {
   // Return the updated task
   return task;
 }
-
 
 function findTaskById(id) {
   // /tasks/<id>

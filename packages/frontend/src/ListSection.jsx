@@ -20,23 +20,23 @@ function ListSection({
                 setSelectedTaskId([]);
               }}
               onDragOver={(event) => {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = 'move';
-}}
-onDrop={(event) => {
-  event.preventDefault();
-  event.stopPropagation();
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
 
-  const taskId = event.dataTransfer.getData('text/plain');
+                const taskId = event.dataTransfer.getData('text/plain');
 
-  console.log('SIDEBAR DROP');
-  console.log('Task ID:', taskId);
-  console.log('Destination list ID:', list._id);
+                console.log('SIDEBAR DROP');
+                console.log('Task ID:', taskId);
+                console.log('Destination list ID:', list._id);
 
-  if (taskId) {
-    moveTaskToList(taskId, list._id);
-  }
-}}
+                if (taskId) {
+                  moveTaskToList(taskId, list._id);
+                }
+              }}
             >
               {list.name}
             </button>

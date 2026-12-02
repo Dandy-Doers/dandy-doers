@@ -3789,7 +3789,10 @@ describe('task request failures', () => {
     );
     render(<MyApp />);
     await waitFor(() => {
-      expect(console.error).toHaveBeenCalledWith('Could not load tasks:', error);
+      expect(console.error).toHaveBeenCalledWith(
+        'Could not load tasks:',
+        error
+      );
       expect(console.error).toHaveBeenCalledWith(
         'Could not load lists:',
         expect.objectContaining({ message: 'Unable to load lists (503).' })
@@ -5597,36 +5600,36 @@ describe('bulk moving', () => {
 
     // Verify the backend request
     expect(fetch).toHaveBeenCalledWith(
-  'http://localhost:8000/lists/list-456/move-tasks',
-  {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer test-token',
-    },
-    body: JSON.stringify({ taskId: 'task-123' }),
-  }
-);
+      'http://localhost:8000/lists/list-456/move-tasks',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+        },
+        body: JSON.stringify({ taskId: 'task-123' }),
+      }
+    );
 
     expect(fetch).toHaveBeenCalledWith(
-  'http://localhost:8000/lists/list-456/move-tasks',
-  {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer test-token',
-    },
-    body: JSON.stringify({ taskId: 'task-1235' }),
-  }
-);
+      'http://localhost:8000/lists/list-456/move-tasks',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+        },
+        body: JSON.stringify({ taskId: 'task-1235' }),
+      }
+    );
 
     expect(fetch).not.toHaveBeenCalledWith(
-  'http://localhost:8000/lists/list-456/move-tasks',
-  expect.objectContaining({
-    method: 'PUT',
-    body: JSON.stringify({ taskId: 'task-100' }),
-  })
-);
+      'http://localhost:8000/lists/list-456/move-tasks',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ taskId: 'task-100' }),
+      })
+    );
 
     await user.click(screen.getByText('Lists'));
 
@@ -5679,22 +5682,22 @@ describe('bulk moving', () => {
       }
 
       if (
-  url === 'http://localhost:8000/lists/list-456/move-tasks' &&
-  options.method === 'PUT'
-) {
-  const { taskId } = JSON.parse(options.body);
+        url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+        options.method === 'PUT'
+      ) {
+        const { taskId } = JSON.parse(options.body);
 
-  return Promise.resolve({
-    ok: true,
-    status: 200,
-    json: () =>
-      Promise.resolve({
-        _id: taskId,
-        name: 'Do a backflip',
-        listId: 'list-456',
-      }),
-  });
-}
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              _id: taskId,
+              name: 'Do a backflip',
+              listId: 'list-456',
+            }),
+        });
+      }
 
       return Promise.reject(new Error(`Unexpected fetch URL: ${url}`));
     });
@@ -6021,10 +6024,10 @@ describe('bulk moving', () => {
       }
 
       if (
-  url === 'http://localhost:8000/lists/list-456/move-tasks' &&
-  options.method === 'PUT' &&
-  JSON.parse(options.body).taskId === 'task-123'
-  ){
+        url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+        options.method === 'PUT' &&
+        JSON.parse(options.body).taskId === 'task-123'
+      ) {
         return Promise.resolve({
           ok: false,
           status: 500,
@@ -6766,7 +6769,6 @@ describe('switching lists', () => {
       ).not.toBeInTheDocument();
     });
 
-
     // Verify the backend request
     // Verify the backend request
     await waitFor(() => {
@@ -6809,8 +6811,7 @@ describe('switching lists', () => {
   });
 });
 
-
-  //Verify drag drop to move to another list works 
+//Verify drag drop to move to another list works
 
 describe('moveTaskToList', () => {
   it('moves a task to another list successfully', async () => {
@@ -6818,21 +6819,16 @@ describe('moveTaskToList', () => {
 
     const { routes, fetchMock } = installApi({
       tasks: [activeTask],
-      lists: [
-        list,
-        { _id: 'list-2', name: 'Personal' },
-      ],
+      lists: [list, { _id: 'list-2', name: 'Personal' }],
     });
 
     // Mock the backend move request.
-    routes.set(
-      'PUT http://localhost:8000/lists/list-2/move-tasks',
-      async () =>
-        jsonResponse({
-          ...activeTask,
-          listId: 'list-2',
-          position: 0,
-        })
+    routes.set('PUT http://localhost:8000/lists/list-2/move-tasks', async () =>
+      jsonResponse({
+        ...activeTask,
+        listId: 'list-2',
+        position: 0,
+      })
     );
 
     await openApp();
@@ -6857,9 +6853,7 @@ describe('moveTaskToList', () => {
     });
 
     // Choose the destination list.
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Personal' })
-    );
+    await user.click(within(dialog).getByRole('button', { name: 'Personal' }));
 
     // Verify the request sent to the backend.
     await waitFor(() => {

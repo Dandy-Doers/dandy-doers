@@ -1033,8 +1033,7 @@ describe('PUT /lists/:id/move-tasks', () => {
   });
 
   it('returns 400 when the request body is missing', async () => {
-    const response = await request(app)
-      .put('/lists/list-2/move-tasks');
+    const response = await request(app).put('/lists/list-2/move-tasks');
 
     expect(moveTasks).not.toHaveBeenCalled();
     expect(response.status).toBe(400);
@@ -1059,9 +1058,7 @@ describe('PUT /lists/:id/move-tasks', () => {
     moveTasks.mockRejectedValueOnce(error);
 
     await expectLoggedServerError(
-      request(app)
-        .put('/lists/list-2/move-tasks')
-        .send({ taskId: 'task-1' }),
+      request(app).put('/lists/list-2/move-tasks').send({ taskId: 'task-1' }),
       error,
       'Could not move task:',
       'Could not move task.'
