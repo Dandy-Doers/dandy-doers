@@ -186,26 +186,17 @@ function MyApp() {
       .catch((error) => setMessage(`Signup Error: ${error}`));
   }
 
-  function fetchTasks() {
-    return fetch('http://localhost:8000/tasks', {
-      headers: addAuthHeader(),
-    });
-  }
-
-  function fetchLists() {
-    return fetch('http://localhost:8000/lists', {
-      headers: addAuthHeader(),
-    });
-  }
-
   useEffect(() => {
     if (token === INVALID_TOKEN) return;
 
     let cancelled = false;
+    const headers = addAuthHeader();
 
     async function loadTasks() {
       try {
-        const response = await fetchTasks();
+        const response = await fetch('http://localhost:8000/tasks', {
+          headers,
+        });
 
         if (!response.ok) {
           throw new Error(`Unable to load tasks (${response.status}).`);
@@ -229,7 +220,9 @@ function MyApp() {
 
     async function loadLists() {
       try {
-        const response = await fetchLists();
+        const response = await fetch('http://localhost:8000/lists', {
+          headers,
+        });
 
         if (!response.ok) {
           throw new Error(`Unable to load lists (${response.status}).`);
@@ -255,7 +248,7 @@ function MyApp() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, addAuthHeader]);
 
   async function createList(event) {
     event.preventDefault();
@@ -360,35 +353,38 @@ function MyApp() {
     }
   };
 
-  const logout = useCallback((reason = '') => {
-    localStorage.removeItem('token');
-    tokenRef.current = INVALID_TOKEN;
-    setToken(INVALID_TOKEN);
+  const logout = useCallback(
+    (reason = '') => {
+      localStorage.removeItem('token');
+      tokenRef.current = INVALID_TOKEN;
+      setToken(INVALID_TOKEN);
 
-    setTasks([]);
-    setLists([]);
-    setArchivedTasks([]);
-    setDeletedTasks([]);
-    setSelectedListId(null);
-    setSelectedTaskId([]);
+      setTasks([]);
+      setLists([]);
+      setArchivedTasks([]);
+      setDeletedTasks([]);
+      setSelectedListId(null);
+      setSelectedTaskId([]);
 
-    setEditingId(null);
-    setTaskDetailsId(null);
-    setIsMoveTaskOpen(false);
-    setIsCreateListOpen(false);
-    setIsDeleteListOpen(false);
-    dismissPopup();
+      setEditingId(null);
+      setTaskDetailsId(null);
+      setIsMoveTaskOpen(false);
+      setIsCreateListOpen(false);
+      setIsDeleteListOpen(false);
+      dismissPopup();
 
-    setIsCreatingList(false);
-    setIsDeletingList(false);
-    setListCreateError('');
-    setListDeleteError('');
-    setListRenameError('');
-    setEditingListId(null);
-    expiredDeadlineRequests.current.clear();
+      setIsCreatingList(false);
+      setIsDeletingList(false);
+      setListCreateError('');
+      setListDeleteError('');
+      setListRenameError('');
+      setEditingListId(null);
+      expiredDeadlineRequests.current.clear();
 
-    setMessage(reason);
-  }, [dismissPopup]);
+      setMessage(reason);
+    },
+    [dismissPopup]
+  );
 
   const authFetch = useCallback(
     async (url, options = {}) => {

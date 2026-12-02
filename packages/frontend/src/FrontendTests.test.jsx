@@ -3831,71 +3831,67 @@ describe('taskDetails', () => {
     }
   });
 
-  it(
-    'waits five seconds, then advances an expired daily deadline',
-    async () => {
-      const originalAudio = globalThis.Audio;
-      vi.stubGlobal(
-        'Audio',
-        vi.fn(function MockAudio() {
-          this.play = vi.fn().mockResolvedValue(undefined);
+  it('waits five seconds, then advances an expired daily deadline', async () => {
+    const originalAudio = globalThis.Audio;
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredDate = new Date(Date.now() - 10_000);
+    const expiredDeadline = expiredDate.toISOString();
+    const nextDeadline = new Date(expiredDate);
+    nextDeadline.setDate(nextDeadline.getDate() + 1);
+    const repeatingTask = {
+      ...activeTask,
+      deadline: expiredDeadline,
+      repeat: 'daily',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+      async () =>
+        jsonResponse({
+          ...repeatingTask,
+          deadline: nextDeadline.toISOString(),
         })
-      );
-      const expiredDate = new Date(Date.now() - 10_000);
-      const expiredDeadline = expiredDate.toISOString();
-      const nextDeadline = new Date(expiredDate);
-      nextDeadline.setDate(nextDeadline.getDate() + 1);
-      const repeatingTask = {
-        ...activeTask,
-        deadline: expiredDeadline,
-        repeat: 'daily',
-      };
-      const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
-      routes.set(
-        'PUT http://localhost:8000/tasks/task-1/deadline/advance',
-        async () =>
-          jsonResponse({
-            ...repeatingTask,
-            deadline: nextDeadline.toISOString(),
-          })
-      );
+    );
 
-      try {
-        await openApp();
-        expect(
-          await screen.findByRole('dialog', {
-            name: 'The task Homework from the list School is due.',
-          })
-        ).toBeInTheDocument();
+    try {
+      await openApp();
+      expect(
+        await screen.findByRole('dialog', {
+          name: 'The task Homework from the list School is due.',
+        })
+      ).toBeInTheDocument();
 
-        expect(
-          fetchMock.mock.calls.some(
-            ([url]) =>
-              url === 'http://localhost:8000/tasks/task-1/deadline/advance'
-          )
-        ).toBe(false);
-        await waitFor(
-          () => {
-            expect(fetchMock).toHaveBeenCalledWith(
-              'http://localhost:8000/tasks/task-1/deadline/advance',
-              expect.objectContaining({
-                method: 'PUT',
-                body: JSON.stringify({
-                  deadline: nextDeadline.toISOString(),
-                  expectedDeadline: expiredDeadline,
-                  expectedRepeat: 'daily',
-                }),
-              })
-            );
-          },
-          { timeout: 7000, interval: 100 }
-        );
-      } finally {
-        vi.stubGlobal('Audio', originalAudio);
-      }
-    },
-    10_000
-  );
+      expect(
+        fetchMock.mock.calls.some(
+          ([url]) =>
+            url === 'http://localhost:8000/tasks/task-1/deadline/advance'
+        )
+      ).toBe(false);
+      await waitFor(
+        () => {
+          expect(fetchMock).toHaveBeenCalledWith(
+            'http://localhost:8000/tasks/task-1/deadline/advance',
+            expect.objectContaining({
+              method: 'PUT',
+              body: JSON.stringify({
+                deadline: nextDeadline.toISOString(),
+                expectedDeadline: expiredDeadline,
+                expectedRepeat: 'daily',
+              }),
+            })
+          );
+        },
+        { timeout: 7000, interval: 100 }
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  }, 10_000);
 
   it('saves the deadline through the deadline endpoint', async () => {
     const user = userEvent.setup();

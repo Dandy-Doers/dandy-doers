@@ -582,9 +582,7 @@ describe('PUT /tasks/:id/deadline/advance', () => {
   });
 
   it('rejects a request without recurring deadline fields', async () => {
-    const response = await request(app).put(
-      '/tasks/task-1/deadline/advance'
-    );
+    const response = await request(app).put('/tasks/task-1/deadline/advance');
 
     expect(response.status).toBe(400);
     expect(response.text).toBe(
@@ -649,13 +647,11 @@ describe('PUT /tasks/:id/deadline/advance', () => {
     const deadline = new Date(Date.now() + 60_000).toISOString();
     advanceDeadline.mockRejectedValueOnce(error);
     await expectLoggedServerError(
-      request(app)
-        .put('/tasks/task-1/deadline/advance')
-        .send({
-          deadline,
-          expectedDeadline: '2027-01-15T12:30:00.000Z',
-          expectedRepeat: 'daily',
-        }),
+      request(app).put('/tasks/task-1/deadline/advance').send({
+        deadline,
+        expectedDeadline: '2027-01-15T12:30:00.000Z',
+        expectedRepeat: 'daily',
+      }),
       error,
       'Could not advance task deadline: ',
       'Could not advance task deadline.'
