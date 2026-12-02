@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Table from './Table';
 import Form from './Form';
 import './ToDoList.css';
@@ -19,6 +19,10 @@ import {
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
+
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
 
 function getUpcomingSettings() {
   try {
@@ -120,33 +124,19 @@ function MyApp() {
 
   const [message, setMessage] = useState('');
 
-  function addAuthHeader(otherHeaders = {}) {
-    if (token === INVALID_TOKEN) {
-      return otherHeaders;
-    } else {
-      return {
-        ...otherHeaders,
-        Authorization: `Bearer ${token}`,
-      };
-    }
-  }
-
-  async function authFetch(url, options = {}) {
-    const requestToken = token;
-    const response = await fetch(url, {
-      ...options,
-      headers: addAuthHeader(options.headers),
-    });
-    //stale response from a previous session: ignore it
-    if (tokenRef.current !== requestToken) {
-      return new Promise(() => {});
-    }
-
-    if (response.status === 401 && requestToken !== INVALID_TOKEN) {
-      logout('Your session has expired. Log in again.');
-    }
-    return response;
-  }
+  const addAuthHeader = useCallback(
+    (otherHeaders = {}) => {
+      if (token === INVALID_TOKEN) {
+        return otherHeaders;
+      } else {
+        return {
+          ...otherHeaders,
+          Authorization: `Bearer ${token}`,
+        };
+      }
+    },
+    [token]
+  );
 
   function loginUser(creds) {
     return fetch(`http://localhost:8000/login`, {
@@ -192,18 +182,6 @@ function MyApp() {
         }
       })
       .catch((error) => setMessage(`Signup Error: ${error}`));
-  }
-
-  function fetchTasks() {
-    return authFetch('http://localhost:8000/tasks', {
-      headers: addAuthHeader(),
-    });
-  }
-
-  function fetchLists() {
-    return authFetch('http://localhost:8000/lists', {
-      headers: addAuthHeader(),
-    });
   }
 
   async function createList(event) {
@@ -296,12 +274,12 @@ function MyApp() {
     }, 10000);
   };
 
-  const dismissPopup = () => {
+  const dismissPopup = useCallback(() => {
     clearTimeout(popupTimeout.current);
     setPopupMessage('');
     setPopupUndo(null);
     setPopupTaskId(null);
-  };
+  }, []);
 
   const dismissPopupForTask = (id) => {
     if (popupTaskId === id) {
@@ -309,7 +287,7 @@ function MyApp() {
     }
   };
 
-  function logout(reason = '') {
+  const logout = useCallback((reason = '') => {
     localStorage.removeItem('token');
     tokenRef.current = INVALID_TOKEN;
     setToken(INVALID_TOKEN);
@@ -337,7 +315,27 @@ function MyApp() {
     expiredDeadlineRequests.current.clear();
 
     setMessage(reason);
-  }
+  }, [dismissPopup]);
+
+  const authFetch = useCallback(
+    async (url, options = {}) => {
+      const requestToken = token;
+      const response = await fetch(url, {
+        ...options,
+        headers: addAuthHeader(options.headers),
+      });
+      // stale response from a previous session: ignore it
+      if (tokenRef.current !== requestToken) {
+        return new Promise(() => {});
+      }
+
+      if (response.status === 401 && requestToken !== INVALID_TOKEN) {
+        logout('Your session has expired. Log in again.');
+      }
+      return response;
+    },
+    [token, addAuthHeader, logout]
+  );
 
   function postTask(job) {
     const promise = authFetch('http://localhost:8000/tasks', {
@@ -558,7 +556,7 @@ function MyApp() {
 
   //
   async function updateTaskDetails(id, updatedFields) {
-    const { deadline, ...taskFields } = updatedFields;
+    const { deadline, repeat, ...taskFields } = updatedFields;
     try {
       const response = await authFetch(`http://localhost:8000/tasks/${id}`, {
         method: 'PUT',
@@ -591,6 +589,25 @@ function MyApp() {
         updatedTask = await deadlineResponse.json();
       }
 
+      if (Object.hasOwn(updatedFields, 'repeat')) {
+        const repeatResponse = await fetch(
+          `http://localhost:8000/tasks/${id}/repeat`,
+          {
+            method: 'PUT',
+            headers: addAuthHeader({
+              'Content-type': 'application/json',
+            }),
+            body: JSON.stringify({ repeat }),
+          }
+        );
+        if (repeatResponse.status !== 200) {
+          throw new Error(
+            `Unable to update task repeat (${repeatResponse.status}).`
+          );
+        }
+        updatedTask = await repeatResponse.json();
+      }
+
       setTasks((currentTasks) =>
         currentTasks.map((task) => (task._id === id ? updatedTask : task))
       );
@@ -601,7 +618,12 @@ function MyApp() {
     }
   }
 
-  async function clearExpiredDeadline(id, expiredDeadline, taskName) {
+  async function clearExpiredDeadline(
+    id,
+    expiredDeadline,
+    repeat = 'never',
+    taskName
+  ) {
     if (expiredDeadlineRequests.current.has(id)) return;
     expiredDeadlineRequests.current.add(id);
 
@@ -624,6 +646,48 @@ function MyApp() {
     }
 
     try {
+      if (repeat === 'daily' || repeat === 'weekly') {
+        await wait(5000);
+
+        const nextDeadline = new Date(expiredDeadline);
+        nextDeadline.setDate(
+          nextDeadline.getDate() + (repeat === 'daily' ? 1 : 7)
+        );
+
+        const response = await authFetch(
+          `http://localhost:8000/tasks/${id}/deadline/advance`,
+          {
+            method: 'PUT',
+            headers: addAuthHeader({
+              'Content-Type': 'application/json',
+            }),
+            body: JSON.stringify({
+              deadline: nextDeadline.toISOString(),
+              expectedDeadline: expiredDeadline,
+              expectedRepeat: repeat,
+            }),
+          }
+        );
+        if (response.status === 409) return;
+        if (response.status !== 200) {
+          throw new Error(
+            `Unable to advance task deadline (${response.status}).`
+          );
+        }
+
+        const updatedTask = await response.json();
+        setTasks((currentTasks) =>
+          currentTasks.map((task) =>
+            task._id === id &&
+            task.deadline === expiredDeadline &&
+            task.repeat === repeat
+              ? updatedTask
+              : task
+          )
+        );
+        return;
+      }
+
       const response = await authFetch(
         `http://localhost:8000/tasks/${id}/deadline`,
         {
@@ -739,7 +803,7 @@ function MyApp() {
 
   useEffect(() => {
     if (token === INVALID_TOKEN) return;
-    fetchTasks()
+    authFetch('http://localhost:8000/tasks')
       .then((res) => res.json()) // convert response to json
       .then((tasks) => {
         setTasks(
@@ -757,7 +821,7 @@ function MyApp() {
       .catch((error) => {
         console.log(error);
       });
-    fetchLists()
+    authFetch('http://localhost:8000/lists')
       .then((response) => {
         if (!response.ok) {
           throw new Error(`Unable to retrieve lists: ${response.status}`);
@@ -773,7 +837,7 @@ function MyApp() {
       .catch((error) => {
         console.log(error);
       });
-  }, [token]);
+  }, [token, authFetch]);
 
   const currentList =
     lists.find((list) => list._id === selectedListId) ?? lists[0];
@@ -966,6 +1030,7 @@ function MyApp() {
                               clearExpiredDeadline(
                                 task._id,
                                 task.deadline,
+                                task.repeat ?? 'never',
                                 task.name
                               )
                             }

@@ -1228,6 +1228,41 @@ tr.drop-target td {
   cursor: pointer;
 }
 
+.task-deadline-repeat {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #3a3042;
+}
+
+.task-deadline-repeat-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.task-deadline-repeat-option {
+  padding: 6px 14px;
+  border: 1px solid #9e8eab;
+  border-radius: 999px;
+  background: #fff;
+  color: #3a3042;
+  cursor: pointer;
+}
+
+.task-deadline-repeat-option[aria-pressed='true'] {
+  border-color: #3a3042;
+  background: #3a3042;
+  color: #fff;
+}
+
+.task-deadline-repeat-option:focus-visible {
+  outline: 2px solid #9e8eab;
+  outline-offset: 2px;
+}
+
 .task-deadline-separator {
   font-weight: 700;
 }

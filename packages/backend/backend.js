@@ -9,6 +9,8 @@ import {
   addTask,
   updateTask,
   updateDeadline,
+  updateRepeat,
+  advanceDeadline,
   deleteTask,
   permanentlyDeleteTask,
   reorderTasks,
@@ -317,6 +319,67 @@ app.put('/tasks/:id/deadline', (req, res) => {
     .catch((error) => {
       console.error('Could not update task deadline: ', error);
       res.status(500).send('Could not update task deadline.');
+    });
+});
+
+app.put('/tasks/:id/repeat', (req, res) => {
+  const { repeat } = req.body ?? {};
+  if (!['never', 'daily', 'weekly'].includes(repeat)) {
+    return res.status(400).send('Repeat must be never, daily, or weekly.');
+  }
+
+  updateRepeat(req.params.id, repeat)
+    .then((task) =>
+      task
+        ? res.status(200).json(task)
+        : res.status(404).send('Task not found. Cannot update.')
+    )
+    .catch((error) => {
+      console.error('Could not update task repeat: ', error);
+      res.status(500).send('Could not update task repeat.');
+    });
+});
+
+app.put('/tasks/:id/deadline/advance', (req, res) => {
+  const { deadline, expectedDeadline, expectedRepeat } = req.body ?? {};
+  if (
+    typeof deadline !== 'string' ||
+    typeof expectedDeadline !== 'string' ||
+    !['daily', 'weekly'].includes(expectedRepeat)
+  ) {
+    return res
+      .status(400)
+      .send('A valid recurring deadline update is required.');
+  }
+
+  const deadlineDate = new Date(deadline);
+  const expectedDeadlineDate = new Date(expectedDeadline);
+  if (
+    Number.isNaN(deadlineDate.getTime()) ||
+    Number.isNaN(expectedDeadlineDate.getTime())
+  ) {
+    return res
+      .status(400)
+      .send('A valid recurring deadline update is required.');
+  }
+  if (deadlineDate.getTime() <= Date.now()) {
+    return res.status(400).send('The deadline must be in the future.');
+  }
+
+  advanceDeadline(
+    req.params.id,
+    expectedDeadlineDate,
+    expectedRepeat,
+    deadlineDate
+  )
+    .then((task) =>
+      task
+        ? res.status(200).json(task)
+        : res.status(409).send('Task changed before its deadline was advanced.')
+    )
+    .catch((error) => {
+      console.error('Could not advance task deadline: ', error);
+      res.status(500).send('Could not advance task deadline.');
     });
 });
 
