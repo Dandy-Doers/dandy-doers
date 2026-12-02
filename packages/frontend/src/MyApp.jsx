@@ -48,6 +48,8 @@ function MyApp() {
   const [tasks, setTasks] = useState([]);
   const [lists, setLists] = useState([]);
   const [selectedListId, setSelectedListId] = useState(null);
+  const currentList =
+    lists.find((list) => list._id === selectedListId) ?? lists[0] ?? null;
   const [isCreateListOpen, setIsCreateListOpen] = useState(false);
   const [isUpcomingSettingsOpen, setIsUpcomingSettingsOpen] = useState(false);
   const [upcomingSettings, setUpcomingSettings] = useState(getUpcomingSettings);
@@ -184,6 +186,70 @@ function MyApp() {
       .catch((error) => setMessage(`Signup Error: ${error}`));
   }
 
+  useEffect(() => {
+    if (token === INVALID_TOKEN) return;
+
+    let cancelled = false;
+    const headers = addAuthHeader();
+
+    async function loadTasks() {
+      try {
+        const response = await fetch('http://localhost:8000/tasks', {
+          headers,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Unable to load tasks (${response.status}).`);
+        }
+
+        const loadedTasks = await response.json();
+
+        if (cancelled) return;
+
+        setTasks(loadedTasks.filter((task) => !task.archived && !task.deleted));
+
+        setArchivedTasks(
+          loadedTasks.filter((task) => task.archived && !task.deleted)
+        );
+
+        setDeletedTasks(loadedTasks.filter((task) => task.deleted));
+      } catch (error) {
+        console.error('Could not load tasks:', error);
+      }
+    }
+
+    async function loadLists() {
+      try {
+        const response = await fetch('http://localhost:8000/lists', {
+          headers,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Unable to load lists (${response.status}).`);
+        }
+
+        const loadedLists = await response.json();
+
+        if (cancelled) return;
+
+        setLists(loadedLists);
+
+        setSelectedListId(
+          (currentId) => currentId ?? loadedLists[0]?._id ?? null
+        );
+      } catch (error) {
+        console.error('Could not load lists:', error);
+      }
+    }
+
+    loadTasks();
+    loadLists();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, addAuthHeader]);
+
   async function createList(event) {
     event.preventDefault();
     const name = newListName.trim();
@@ -287,35 +353,38 @@ function MyApp() {
     }
   };
 
-  const logout = useCallback((reason = '') => {
-    localStorage.removeItem('token');
-    tokenRef.current = INVALID_TOKEN;
-    setToken(INVALID_TOKEN);
+  const logout = useCallback(
+    (reason = '') => {
+      localStorage.removeItem('token');
+      tokenRef.current = INVALID_TOKEN;
+      setToken(INVALID_TOKEN);
 
-    setTasks([]);
-    setLists([]);
-    setArchivedTasks([]);
-    setDeletedTasks([]);
-    setSelectedListId(null);
-    setSelectedTaskId([]);
+      setTasks([]);
+      setLists([]);
+      setArchivedTasks([]);
+      setDeletedTasks([]);
+      setSelectedListId(null);
+      setSelectedTaskId([]);
 
-    setEditingId(null);
-    setTaskDetailsId(null);
-    setIsMoveTaskOpen(false);
-    setIsCreateListOpen(false);
-    setIsDeleteListOpen(false);
-    dismissPopup();
+      setEditingId(null);
+      setTaskDetailsId(null);
+      setIsMoveTaskOpen(false);
+      setIsCreateListOpen(false);
+      setIsDeleteListOpen(false);
+      dismissPopup();
 
-    setIsCreatingList(false);
-    setIsDeletingList(false);
-    setListCreateError('');
-    setListDeleteError('');
-    setListRenameError('');
-    setEditingListId(null);
-    expiredDeadlineRequests.current.clear();
+      setIsCreatingList(false);
+      setIsDeletingList(false);
+      setListCreateError('');
+      setListDeleteError('');
+      setListRenameError('');
+      setEditingListId(null);
+      expiredDeadlineRequests.current.clear();
 
-    setMessage(reason);
-  }, [dismissPopup]);
+      setMessage(reason);
+    },
+    [dismissPopup]
+  );
 
   const authFetch = useCallback(
     async (url, options = {}) => {
@@ -766,100 +835,49 @@ function MyApp() {
       });
   }
 
-  function moveTaskToList(id, targetListId) {
-    if (!currentList || !targetListId) return;
+  async function moveTaskToList(id, targetListId) {
+    console.log('Move function called');
+    console.log('Task:', id);
+    console.log('Destination:', targetListId);
 
-    return authFetch(`http://localhost:8000/tasks/${id}/move`, {
-      method: 'PATCH',
-      headers: addAuthHeader({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify({ listId: targetListId }),
-    })
-      .then((response) => {
-        if (response.status !== 200) {
-          throw new Error(
-            `Unable to move task to a different list (${response.status}).`
-          );
+    if (!targetListId) return;
+
+    try {
+      const response = await fetch(
+        `http://localhost:8000/lists/${targetListId}/move-tasks`,
+        {
+          method: 'PUT',
+          headers: addAuthHeader({
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify({ taskId: id }),
         }
+      );
 
-        setTasks((previous) =>
-          previous.map((task) => {
-            if (task._id === id) {
-              return { ...task, listId: targetListId };
-            } else {
-              return task;
-            }
-          })
-        );
-        setSelectedTaskId((previous) =>
-          previous.filter((taskId) => taskId !== id)
-        );
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  }
+      console.log('Backend response status:', response.status);
 
-  useEffect(() => {
-    if (token === INVALID_TOKEN) return;
-    authFetch('http://localhost:8000/tasks')
-      .then((res) => res.json()) // convert response to json
-      .then((tasks) => {
-        setTasks(
-          tasks.filter(
-            (task) => task.archived !== true && task.deleted !== true
-          )
-        );
-        setArchivedTasks(
-          tasks.filter(
-            (task) => task.archived === true && task.deleted !== true
-          )
-        );
-        setDeletedTasks(tasks.filter((task) => task.deleted === true));
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-    authFetch('http://localhost:8000/lists')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Unable to retrieve lists: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((fetchedLists) => {
-        setLists(fetchedLists);
-        setSelectedListId(
-          (currentListId) => currentListId ?? fetchedLists[0]?._id ?? null
-        );
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  }, [token, authFetch]);
-
-  const currentList =
-    lists.find((list) => list._id === selectedListId) ?? lists[0];
-  const currentTasks = tasks.filter(
-    (task) => String(task.listId) === String(currentList?._id)
-  );
-  const upcomingTasks = tasks
-    .filter((task) => {
-      if (!task.deadline || Number.isNaN(new Date(task.deadline).getTime())) {
-        return false;
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Backend error:', errorText);
+        throw new Error(`Unable to move task (${response.status}).`);
       }
-      if (upcomingSettings.mode === 'all') return true;
-      if (upcomingClock === null) return false;
 
-      const deadlineTime = new Date(task.deadline).getTime();
-      const periodEnd =
-        upcomingClock + upcomingSettings.days * 24 * 60 * 60 * 1000;
-      return deadlineTime >= upcomingClock && deadlineTime <= periodEnd;
-    })
-    .sort(
-      (first, second) => new Date(first.deadline) - new Date(second.deadline)
-    );
+      const movedTask = await response.json();
+      console.log('Moved task:', movedTask);
+
+      setTasks((previous) =>
+        previous.map((task) =>
+          String(task._id) === String(id) ? movedTask : task
+        )
+      );
+
+      setSelectedTaskId((previous) =>
+        previous.filter((taskId) => String(taskId) !== String(id))
+      );
+    } catch (error) {
+      console.error('Could not move task:', error);
+    }
+  }
 
   //finds the task of which edit icon was clicked
   const taskDetails = tasks.find((task) => task._id === taskDetailsId);
@@ -886,6 +904,32 @@ function MyApp() {
     setIsUpcomingSettingsOpen(false);
   }
 
+  const currentTasks = tasks.filter(
+    (task) => String(task.listId) === String(currentList?._id)
+  );
+
+  const upcomingTasks = tasks
+    .filter((task) => {
+      if (!task.deadline) return false;
+
+      const deadlineTime = new Date(task.deadline).getTime();
+
+      if (!Number.isFinite(deadlineTime)) return false;
+
+      if (upcomingSettings.mode === 'all') {
+        return true;
+      }
+
+      const now = upcomingClock;
+      if (now === null) return false;
+
+      const endTime = now + upcomingSettings.days * 24 * 60 * 60 * 1000;
+
+      return deadlineTime >= now && deadlineTime <= endTime;
+    })
+    .sort(
+      (a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime()
+    );
   function updateAlertSettings(alertType, nextSettings) {
     setAlertSettings((currentSettings) => ({
       ...currentSettings,
@@ -1065,9 +1109,10 @@ function MyApp() {
           <div>
             <ListSection
               lists={lists}
-              selectedListId={currentList?._id}
+              selectedListId={selectedListId}
               onSelectList={setSelectedListId}
               setSelectedTaskId={setSelectedTaskId}
+              moveTaskToList={moveTaskToList}
             />
             <button
               className="add-list-button"

@@ -12,6 +12,7 @@ jest.unstable_mockModule('./task-services.js', () => ({
   updateRepeat: jest.fn(),
   advanceDeadline: jest.fn(),
   reorderTasks: jest.fn(),
+  moveTasks: jest.fn(),
   deleteTask: jest.fn(),
   permanentlyDeleteTask: jest.fn(),
   archiveTask: jest.fn(),
@@ -50,6 +51,7 @@ const {
   updateRepeat,
   advanceDeadline,
   reorderTasks,
+  moveTasks,
   archiveTask,
   restoreArchivedTask,
   restoreDeletedTask,
@@ -580,9 +582,7 @@ describe('PUT /tasks/:id/deadline/advance', () => {
   });
 
   it('rejects a request without recurring deadline fields', async () => {
-    const response = await request(app).put(
-      '/tasks/task-1/deadline/advance'
-    );
+    const response = await request(app).put('/tasks/task-1/deadline/advance');
 
     expect(response.status).toBe(400);
     expect(response.text).toBe(
@@ -647,13 +647,11 @@ describe('PUT /tasks/:id/deadline/advance', () => {
     const deadline = new Date(Date.now() + 60_000).toISOString();
     advanceDeadline.mockRejectedValueOnce(error);
     await expectLoggedServerError(
-      request(app)
-        .put('/tasks/task-1/deadline/advance')
-        .send({
-          deadline,
-          expectedDeadline: '2027-01-15T12:30:00.000Z',
-          expectedRepeat: 'daily',
-        }),
+      request(app).put('/tasks/task-1/deadline/advance').send({
+        deadline,
+        expectedDeadline: '2027-01-15T12:30:00.000Z',
+        expectedRepeat: 'daily',
+      }),
       error,
       'Could not advance task deadline: ',
       'Could not advance task deadline.'
@@ -1179,5 +1177,69 @@ describe('/tasks/:id/move', () => {
       'Could not find destination list id.'
     );
     expect(updateTaskListId).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /lists/:id/move-tasks', () => {
+  it('successfully moves the task to the destination list', async () => {
+    const movedTask = {
+      _id: 'task-1',
+      name: 'Finish homework',
+      listId: 'list-2',
+      position: 2,
+    };
+
+    moveTasks.mockResolvedValueOnce(movedTask);
+
+    const response = await request(app)
+      .put('/lists/list-2/move-tasks')
+      .send({ taskId: 'task-1' });
+
+    expect(moveTasks).toHaveBeenCalledWith('task-1', 'list-2');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(movedTask);
+  });
+
+  it('returns 400 when taskId is missing', async () => {
+    const response = await request(app)
+      .put('/lists/list-2/move-tasks')
+      .send({});
+
+    expect(moveTasks).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(response.text).toBe('taskId is required.');
+  });
+
+  it('returns 400 when the request body is missing', async () => {
+    const response = await request(app).put('/lists/list-2/move-tasks');
+
+    expect(moveTasks).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(response.text).toBe('taskId is required.');
+  });
+
+  it('returns 404 when the task or destination list is not found', async () => {
+    moveTasks.mockResolvedValueOnce(null);
+
+    const response = await request(app)
+      .put('/lists/list-2/move-tasks')
+      .send({ taskId: 'missing-task' });
+
+    expect(moveTasks).toHaveBeenCalledWith('missing-task', 'list-2');
+    expect(response.status).toBe(404);
+    expect(response.text).toBe('Task or destination list not found.');
+  });
+
+  it('logs the service error and returns 500 when moving fails', async () => {
+    const error = new Error('Database unavailable');
+
+    moveTasks.mockRejectedValueOnce(error);
+
+    await expectLoggedServerError(
+      request(app).put('/lists/list-2/move-tasks').send({ taskId: 'task-1' }),
+      error,
+      'Could not move task:',
+      'Could not move task.'
+    );
   });
 });

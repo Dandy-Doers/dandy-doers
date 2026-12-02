@@ -3,13 +3,31 @@ function ListSection({
   selectedListId,
   onSelectList,
   setSelectedTaskId,
+  moveTaskToList,
 }) {
   return (
     <details className="lists-section">
       <summary className="sidebar-section-title">Lists</summary>
       <ul>
         {lists.map((list) => (
-          <li className="user-list" key={list._id}>
+          <li
+            className="user-list"
+            key={list._id}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'move';
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+
+              const taskId = event.dataTransfer.getData('text/plain');
+
+              if (taskId) {
+                moveTaskToList(taskId, list._id);
+              }
+            }}
+          >
             <button
               className="user-list-select"
               type="button"

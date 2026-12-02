@@ -23,6 +23,7 @@ import Form from './Form';
 import ArchiveList from './ArchiveList';
 import DeleteList from './DeleteList';
 import Table from './Table';
+import ListSection from './ListSection';
 import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import TagIndicator from './TagIndicator';
@@ -1578,7 +1579,7 @@ describe('reorderTasks', () => {
 
     // Simulate dragging Homework 1 onto Homework 2.
     fireEvent.dragStart(homework1Row, {
-      dataTransfer: { setDragImage: vi.fn() },
+      dataTransfer: { setData: vi.fn(), setDragImage: vi.fn() },
     });
     fireEvent.drop(homework2Row);
 
@@ -1638,7 +1639,7 @@ describe('reorderTasks', () => {
     expect(screen.getByRole('cell', { name: 'Essay' })).toBeInTheDocument();
 
     const rows = document.querySelectorAll('tbody tr[draggable="true"]');
-    const dataTransfer = { setDragImage: vi.fn() };
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[1], { dataTransfer });
 
@@ -1665,7 +1666,7 @@ describe('reorderTasks', () => {
 
     await openApp();
     const rows = document.querySelectorAll('tbody tr[draggable="true"]');
-    const dataTransfer = { setDragImage: vi.fn() };
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[1], { dataTransfer });
 
@@ -2172,6 +2173,7 @@ describe('Table interactions', () => {
     const dataTransfer = {
       effectAllowed: '',
       dropEffect: '',
+      setData: vi.fn(),
       setDragImage: vi.fn(),
     };
 
@@ -2206,6 +2208,32 @@ describe('Table interactions', () => {
     expect(props.reorderTasks).toHaveBeenLastCalledWith('task-1', 'task-2');
     fireEvent.drop(bottomDropZone, { dataTransfer });
     expect(props.reorderTasks).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ListSection drag and drop', () => {
+  it('moves a task when dropped anywhere on a list row', () => {
+    const moveTaskToList = vi.fn();
+    const dataTransfer = {
+      dropEffect: '',
+      getData: vi.fn(() => 'task-1'),
+    };
+    const { container } = render(
+      <ListSection
+        lists={[list, { _id: 'list-2', name: 'Personal' }]}
+        selectedListId={list._id}
+        onSelectList={vi.fn()}
+        setSelectedTaskId={vi.fn()}
+        moveTaskToList={moveTaskToList}
+      />
+    );
+    const listRow = container.querySelectorAll('li')[1];
+
+    fireEvent.dragOver(listRow, { dataTransfer });
+    fireEvent.drop(listRow, { dataTransfer });
+
+    expect(dataTransfer.dropEffect).toBe('move');
+    expect(moveTaskToList).toHaveBeenCalledWith('task-1', 'list-2');
   });
 });
 
@@ -3803,71 +3831,67 @@ describe('taskDetails', () => {
     }
   });
 
-  it(
-    'waits five seconds, then advances an expired daily deadline',
-    async () => {
-      const originalAudio = globalThis.Audio;
-      vi.stubGlobal(
-        'Audio',
-        vi.fn(function MockAudio() {
-          this.play = vi.fn().mockResolvedValue(undefined);
+  it('waits five seconds, then advances an expired daily deadline', async () => {
+    const originalAudio = globalThis.Audio;
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredDate = new Date(Date.now() - 10_000);
+    const expiredDeadline = expiredDate.toISOString();
+    const nextDeadline = new Date(expiredDate);
+    nextDeadline.setDate(nextDeadline.getDate() + 1);
+    const repeatingTask = {
+      ...activeTask,
+      deadline: expiredDeadline,
+      repeat: 'daily',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+      async () =>
+        jsonResponse({
+          ...repeatingTask,
+          deadline: nextDeadline.toISOString(),
         })
-      );
-      const expiredDate = new Date(Date.now() - 10_000);
-      const expiredDeadline = expiredDate.toISOString();
-      const nextDeadline = new Date(expiredDate);
-      nextDeadline.setDate(nextDeadline.getDate() + 1);
-      const repeatingTask = {
-        ...activeTask,
-        deadline: expiredDeadline,
-        repeat: 'daily',
-      };
-      const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
-      routes.set(
-        'PUT http://localhost:8000/tasks/task-1/deadline/advance',
-        async () =>
-          jsonResponse({
-            ...repeatingTask,
-            deadline: nextDeadline.toISOString(),
-          })
-      );
+    );
 
-      try {
-        await openApp();
-        expect(
-          await screen.findByRole('dialog', {
-            name: 'The task Homework from the list School is due.',
-          })
-        ).toBeInTheDocument();
+    try {
+      await openApp();
+      expect(
+        await screen.findByRole('dialog', {
+          name: 'The task Homework from the list School is due.',
+        })
+      ).toBeInTheDocument();
 
-        expect(
-          fetchMock.mock.calls.some(
-            ([url]) =>
-              url === 'http://localhost:8000/tasks/task-1/deadline/advance'
-          )
-        ).toBe(false);
-        await waitFor(
-          () => {
-            expect(fetchMock).toHaveBeenCalledWith(
-              'http://localhost:8000/tasks/task-1/deadline/advance',
-              expect.objectContaining({
-                method: 'PUT',
-                body: JSON.stringify({
-                  deadline: nextDeadline.toISOString(),
-                  expectedDeadline: expiredDeadline,
-                  expectedRepeat: 'daily',
-                }),
-              })
-            );
-          },
-          { timeout: 7000, interval: 100 }
-        );
-      } finally {
-        vi.stubGlobal('Audio', originalAudio);
-      }
-    },
-    10_000
-  );
+      expect(
+        fetchMock.mock.calls.some(
+          ([url]) =>
+            url === 'http://localhost:8000/tasks/task-1/deadline/advance'
+        )
+      ).toBe(false);
+      await waitFor(
+        () => {
+          expect(fetchMock).toHaveBeenCalledWith(
+            'http://localhost:8000/tasks/task-1/deadline/advance',
+            expect.objectContaining({
+              method: 'PUT',
+              body: JSON.stringify({
+                deadline: nextDeadline.toISOString(),
+                expectedDeadline: expiredDeadline,
+                expectedRepeat: 'daily',
+              }),
+            })
+          );
+        },
+        { timeout: 7000, interval: 100 }
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  }, 10_000);
 
   it('saves the deadline through the deadline endpoint', async () => {
     const user = userEvent.setup();
@@ -4183,9 +4207,13 @@ describe('task request failures', () => {
     );
     render(<MyApp />);
     await waitFor(() => {
-      expect(console.log).toHaveBeenCalledWith(error);
-      expect(console.log).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Unable to retrieve lists: 503' })
+      expect(console.error).toHaveBeenCalledWith(
+        'Could not load tasks:',
+        error
+      );
+      expect(console.error).toHaveBeenCalledWith(
+        'Could not load lists:',
+        expect.objectContaining({ message: 'Unable to load lists (503).' })
       );
     });
   });
@@ -5877,19 +5905,27 @@ describe('bulk moving', () => {
       }
 
       if (
-        url === 'http://localhost:8000/tasks/task-1235/move' &&
-        options.method === 'PATCH'
+        url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+        options.method === 'PUT'
       ) {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () =>
-            Promise.resolve({
-              _id: 'task-1235',
-              name: 'Do a frontflip',
-              listId: 'list-456',
-            }),
-        });
+        const { taskId } = JSON.parse(options.body);
+        const taskNames = {
+          'task-123': 'Do a backflip',
+          'task-1235': 'Do a frontflip',
+        };
+
+        if (taskNames[taskId]) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              Promise.resolve({
+                _id: taskId,
+                name: taskNames[taskId],
+                listId: 'list-456',
+              }),
+          });
+        }
       }
 
       return Promise.reject(new Error(`Unexpected fetch URL: ${url}`));
@@ -5982,32 +6018,35 @@ describe('bulk moving', () => {
 
     // Verify the backend request
     expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-123/move',
+      'http://localhost:8000/lists/list-456/move-tasks',
       {
-        method: 'PATCH',
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer test-token',
         },
-        body: JSON.stringify({ listId: 'list-456' }),
+        body: JSON.stringify({ taskId: 'task-123' }),
       }
     );
 
     expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-1235/move',
+      'http://localhost:8000/lists/list-456/move-tasks',
       {
-        method: 'PATCH',
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer test-token',
         },
-        body: JSON.stringify({ listId: 'list-456' }),
+        body: JSON.stringify({ taskId: 'task-1235' }),
       }
     );
 
     expect(fetch).not.toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-100/move',
-      expect.objectContaining({ method: 'PATCH' })
+      'http://localhost:8000/lists/list-456/move-tasks',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ taskId: 'task-100' }),
+      })
     );
 
     await user.click(screen.getByText('Lists'));
@@ -6057,6 +6096,24 @@ describe('bulk moving', () => {
                 listId: 'list-123',
               },
             ]),
+        });
+      }
+
+      if (
+        url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+        options.method === 'PUT'
+      ) {
+        const { taskId } = JSON.parse(options.body);
+
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              _id: taskId,
+              name: 'Do a backflip',
+              listId: 'list-456',
+            }),
         });
       }
 
@@ -6385,8 +6442,9 @@ describe('bulk moving', () => {
       }
 
       if (
-        url === 'http://localhost:8000/tasks/task-123/move' &&
-        options.method === 'PATCH'
+        url === 'http://localhost:8000/lists/list-456/move-tasks' &&
+        options.method === 'PUT' &&
+        JSON.parse(options.body).taskId === 'task-123'
       ) {
         return Promise.resolve({
           ok: false,
@@ -6428,14 +6486,14 @@ describe('bulk moving', () => {
     // Verify the backend request
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
-        'http://localhost:8000/tasks/task-123/move',
+        'http://localhost:8000/lists/list-456/move-tasks',
         {
-          method: 'PATCH',
+          method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
             Authorization: 'Bearer test-token',
           },
-          body: JSON.stringify({ listId: 'list-456' }),
+          body: JSON.stringify({ taskId: 'task-123' }),
         }
       );
     });
@@ -7053,8 +7111,8 @@ describe('switching lists', () => {
       }
 
       if (
-        url === 'http://localhost:8000/tasks/task-100/move' &&
-        options.method === 'PATCH'
+        url === 'http://localhost:8000/lists/list-123/move-tasks' &&
+        options.method === 'PUT'
       ) {
         return Promise.resolve({
           ok: true,
@@ -7130,20 +7188,29 @@ describe('switching lists', () => {
     });
 
     // Verify the backend request
-    expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-100/move',
+    // Verify the backend request
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        'http://localhost:8000/lists/list-123/move-tasks',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ taskId: 'task-100' }),
+        })
+      );
+    });
+    expect(fetch).not.toHaveBeenCalledWith(
+      'http://localhost:8000/lists/list-123/move-tasks',
       expect.objectContaining({
-        method: 'PATCH',
-        body: JSON.stringify({ listId: 'list-123' }),
+        method: 'PUT',
+        body: JSON.stringify({ taskId: 'task-123' }),
       })
     );
     expect(fetch).not.toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-123/move',
-      expect.objectContaining({ method: 'PATCH' })
-    );
-    expect(fetch).not.toHaveBeenCalledWith(
-      'http://localhost:8000/tasks/task-1235/move',
-      expect.objectContaining({ method: 'PATCH' })
+      'http://localhost:8000/lists/list-123/move-tasks',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ taskId: 'task-1235' }),
+      })
     );
 
     await user.click(
