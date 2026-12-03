@@ -1730,6 +1730,17 @@ input.search-bar {
   cursor: not-allowed;
 }
 
+.general-settings-theme-options button:focus:not(:focus-visible) {
+  background: var(--general-settings-button-background);
+  color: var(--general-settings-button-text-color);
+  text-decoration: none;
+}
+
+.general-settings-theme-options button:hover:focus:not(:focus-visible) {
+  background: var(--general-settings-button-background-hover);
+  color: var(--general-settings-button-text-color-hover);
+}
+
 .list-dialog {
   box-sizing: border-box;
   width: 560px;
@@ -1929,4 +1940,3 @@ input.search-bar {
   outline-offset: 1ch;
   text-decoration: underline;
 }
-

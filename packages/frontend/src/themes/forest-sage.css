@@ -316,6 +316,28 @@
   --search-task-background: #fff8f0;
   --search-task-text-color: #332b25;
 
+  /* SIDEBAR THEME: GENERAL SETTINGS BUTTON + DIALOG */
+  --general-settings-dialog-background: #ffe8d6;
+  --general-settings-dialog-text-color: #332b25;
+  --general-settings-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+  --general-settings-dialog-backdrop-background: rgb(51 43 37 / 35%);
+  --general-settings-dialog-title-text-color: #332b25;
+
+  --general-settings-button-background: #6b705c;
+  --general-settings-button-text-color: #fff8f0;
+
+  --general-settings-button-background-hover: #535943;
+  --general-settings-button-text-color-hover: #fff8f0;
+
+  --general-settings-button-background-focus-visible: #444a36;
+  --general-settings-button-text-color-focus-visible: #fff8f0;
+  --general-settings-button-outline-focus-visible: 3px solid #332b25;
+
+  --settings-button-text-color: #ffe8d6;
+  --settings-button-outline-focus-visible: 2px solid #ffe8d6;
+
+  /* SIDERBAR THEME: LIST DIALOG */
+
   --list-dialog-background: #ffe8d6;
   --list-dialog-text-color: #332b25;
   --list-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 20%);

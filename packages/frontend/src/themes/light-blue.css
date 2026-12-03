@@ -2,27 +2,26 @@
 
 [data-theme='light-blue'] {
   /* SIDEBAR THEME! :O  */
-  --sidebar-background: #f2f2f2;
+  --sidebar-background: #dceaf4;
   --sidebar-section-title: #003366;
 
   /* SIDEBAR THEME: LIST BUTTONS */
   --list-button-background: #005a9c;
   --list-button-text-color: #ffffff;
 
-  --add-list-button-background: #dadada;
-  --add-list-button-text-color: #262626;
+  --add-list-button-background: #005a6a;
+  --add-list-button-text-color: #ffffff;
 
-  --add-list-button-background-focus: #dadada;
-  --add-list-button-text-color-focus: #262626;
+  --add-list-button-background-focus: #005a6a;
+  --add-list-button-text-color-focus: #ffffff;
   --add-list-button-outline-focus-visible: 2px solid #005a6a;
 
-  --add-list-button-background-hover: #cccccc;
-  --add-list-button-text-color-hover: #262626;
+  --add-list-button-background-hover: #004b59;
+  --add-list-button-text-color-hover: #ffffff;
 
-  --add-list-button-background-active: #002a56;
+  --add-list-button-background-active: #003e49;
   --add-list-button-text-color-active: #ffffff;
-
-  /* SIDEBAR THEME: GENERAL SETTINGS DIALOG + BUTTON  */
+  /* SIDEBAR THEME: GENERAL SETTINGS BUTTON + DIALOG */
   --general-settings-dialog-background: #fdfdfd;
   --general-settings-dialog-text-color: #262626;
   --general-settings-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 25%);

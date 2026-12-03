@@ -42,6 +42,13 @@
   --settings-button-text-color: #ffdf8c;
   --settings-button-outline-focus-visible: 2px solid #ffdf8c;
 
+  --general-settings-button-background: #594b65;
+  --general-settings-button-text-color: #fffbf2;
+  --general-settings-button-background-hover: #4b3f56;
+  --general-settings-button-text-color-hover: #fffbf2;
+  --general-settings-button-background-focus-visible: #594b65;
+  --general-settings-button-text-color-focus-visible: #fffbf2;
+  --general-settings-button-outline-focus-visible: 2px solid #ffdf8c;
   /* SIDERBAR THEME: LIST DIALOG */
   --list-dialog-background: #fffbf2;
   --list-dialog-text-color: #3a3042;

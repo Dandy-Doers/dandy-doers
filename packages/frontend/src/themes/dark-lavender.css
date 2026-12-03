@@ -1,23 +1,23 @@
 [data-theme='dark-lavender'] {
   /* SIDEBAR THEME! :O  */
-  --sidebar-background: #151b25;
+  --sidebar-background: #1d1b2d;
   --sidebar-section-title: #e4d5ff;
 
   /* SIDEBAR THEME: LIST BUTTONS */
   --list-button-background: #e4d5ff;
   --list-button-text-color: #11151c;
 
-  --add-list-button-background: #e4d5ff;
+  --add-list-button-background: #bda6e6;
   --add-list-button-text-color: #11151c;
 
-  --add-list-button-background-focus: #e4d5ff;
+  --add-list-button-background-focus: #bda6e6;
   --add-list-button-text-color-focus: #11151c;
   --add-list-button-outline-focus-visible: 2px solid #ffd166;
 
-  --add-list-button-background-hover: #eee2ff;
+  --add-list-button-background-hover: #c9b5ed;
   --add-list-button-text-color-hover: #11151c;
 
-  --add-list-button-background-active: #f7efff;
+  --add-list-button-background-active: #b9a1e6;
   --add-list-button-text-color-active: #11151c;
 
   /* SIDERBAR THEME: USER-LIST-SELECT  */
@@ -27,7 +27,7 @@
   --user-list-select-background-focus: #e4d5ff;
   --user-list-select-text-color-focus: #11151c;
 
-  --user-list-select-background-hover: #eee2ff;
+  --user-list-select-background-hover: #b49ae2;
   --user-list-select-text-color-hover: #11151c;
 
   --user-list-select-background-active: #f7efff;
@@ -38,7 +38,7 @@
   /* SIDERBAR THEME: UPCOMING TASKS  */
 
   --upcoming-box-border: 2px solid #8096b0;
-  --upcoming-box-background: #212d40;
+  --upcoming-box-background: #434159;
 
   --upcoming-task-table-color: #f3f6fc;
   --upcoming-task-table-td-border-bottom: 1px solid #8096b0;
@@ -66,7 +66,7 @@
   /* SIDERBAR THEME: POMODORO  */
 
   --pomodoro-section-active-border: 1px solid #8096b0;
-  --pomodoro-section-active-background: #273246;
+  --pomodoro-section-active-background: #434159;
 
   --pomodoro-button-border: 1px solid #8096b0;
   --pomodoro-button-background: #e4d5ff;
@@ -316,6 +316,27 @@
   --search-task-background: #19212e;
   --search-task-text-color: #f3f6fc;
 
+  /* SIDEBAR THEME: GENERAL SETTINGS BUTTON + DIALOG */
+  --general-settings-dialog-background: #19212e;
+  --general-settings-dialog-text-color: #f3f6fc;
+  --general-settings-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
+  --general-settings-dialog-backdrop-background: rgb(0 0 0 / 65%);
+  --general-settings-dialog-title-text-color: #f3f6fc;
+
+  --general-settings-button-background: #e4d5ff;
+  --general-settings-button-text-color: #11151c;
+
+  --general-settings-button-background-hover: #eee2ff;
+  --general-settings-button-text-color-hover: #11151c;
+
+  --general-settings-button-background-focus-visible: #f7efff;
+  --general-settings-button-text-color-focus-visible: #11151c;
+  --general-settings-button-outline-focus-visible: 3px solid #ffd166;
+
+  --settings-button-text-color: #e4d5ff;
+  --settings-button-outline-focus-visible: 2px solid #ffd166;
+
+  /* SIDERBAR THEME: LIST DIALOG */
   --list-dialog-background: #212d40;
   --list-dialog-text-color: #f3f6fc;
   --list-dialog-box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
