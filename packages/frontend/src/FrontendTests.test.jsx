@@ -29,6 +29,7 @@ import TaskDetails from './TaskDetails';
 import DeadlineCountdown from './DeadlineCountdown';
 import TagIndicator from './TagIndicator';
 import PomodoroTimer from './PomodoroTimer';
+import { THEME_IDS, THEME_STORAGE_KEY } from './Themes';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -7337,7 +7338,10 @@ describe('general settings theme selection', () => {
         within(dialog).getByRole('button', { name: 'Dandy Doer Original' })
       );
 
-    expect(document.documentElement).toHaveAttribute('data-theme', 'default');
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      THEME_IDS.DEFAULT
+    );
     expect(
       within(dialog).getByRole('button', { name: 'Dandy Doer Original' })
     ).toHaveAttribute('aria-pressed', 'true');
@@ -7354,7 +7358,7 @@ describe('general settings theme selection', () => {
 
     expect(document.documentElement).toHaveAttribute(
       'data-theme',
-      'light-blue'
+      THEME_IDS.LIGHT_BLUE
     );
     expect(
       within(dialog).getByRole('button', { name: 'Light Blue' })
@@ -7362,8 +7366,8 @@ describe('general settings theme selection', () => {
   });
 
   it.each([
-    ['Dark Lavender', 'dark-lavender'],
-    ['Forest Sage', 'forest-sage'],
+    ['Dark Lavender', THEME_IDS.DARK_LAVENDER],
+    ['Forest Sage', THEME_IDS.FOREST_SAGE],
   ])('previews %s immediately', async (buttonName, theme) => {
     installApi();
     await openApp();
@@ -7380,7 +7384,7 @@ describe('general settings theme selection', () => {
   });
 
   it('saves the selected theme and closes settings', async () => {
-    localStorage.setItem('color-theme', 'default');
+    localStorage.setItem(THEME_STORAGE_KEY, THEME_IDS.DEFAULT);
     installApi();
     await openApp();
 
@@ -7396,13 +7400,13 @@ describe('general settings theme selection', () => {
     ).not.toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute(
       'data-theme',
-      'light-blue'
+      THEME_IDS.LIGHT_BLUE
     );
-    expect(localStorage.getItem('color-theme')).toBe('light-blue');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(THEME_IDS.LIGHT_BLUE);
   });
 
   it('restores the saved theme after a page reload', async () => {
-    localStorage.setItem('color-theme', 'default');
+    localStorage.setItem(THEME_STORAGE_KEY, THEME_IDS.DEFAULT);
     installApi();
     await openApp();
 
@@ -7418,13 +7422,15 @@ describe('general settings theme selection', () => {
 
     expect(document.documentElement).toHaveAttribute(
       'data-theme',
-      'dark-lavender'
+      THEME_IDS.DARK_LAVENDER
     );
-    expect(localStorage.getItem('color-theme')).toBe('dark-lavender');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(
+      THEME_IDS.DARK_LAVENDER
+    );
   });
 
   it('discards a preview when cancel button is clicked', async () => {
-    localStorage.setItem('color-theme', 'default');
+    localStorage.setItem(THEME_STORAGE_KEY, THEME_IDS.DEFAULT);
     installApi();
     await openApp();
 
@@ -7438,12 +7444,15 @@ describe('general settings theme selection', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Change Theme' })
     ).not.toBeInTheDocument();
-    expect(document.documentElement).toHaveAttribute('data-theme', 'default');
-    expect(localStorage.getItem('color-theme')).toBe('default');
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      THEME_IDS.DEFAULT
+    );
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(THEME_IDS.DEFAULT);
   });
 
   it('cancels a preview when Escape cancels the dialog', async () => {
-    localStorage.setItem('color-theme', 'default');
+    localStorage.setItem(THEME_STORAGE_KEY, THEME_IDS.DEFAULT);
     installApi();
     await openApp();
 
@@ -7458,12 +7467,15 @@ describe('general settings theme selection', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Change Theme' })
     ).not.toBeInTheDocument();
-    expect(document.documentElement).toHaveAttribute('data-theme', 'default');
-    expect(localStorage.getItem('color-theme')).toBe('default');
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme',
+      THEME_IDS.DEFAULT
+    );
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(THEME_IDS.DEFAULT);
   });
 
   it('marks the saved theme as selected when reopened after clicking cancel', async () => {
-    localStorage.setItem('color-theme', 'default');
+    localStorage.setItem(THEME_STORAGE_KEY, THEME_IDS.DEFAULT);
     installApi();
     await openApp();
 
@@ -7486,7 +7498,7 @@ describe('general settings theme selection', () => {
   });
 
   it('saves the last theme selected after multiple previews', async () => {
-    localStorage.setItem('color-theme', 'default');
+    localStorage.setItem(THEME_STORAGE_KEY, THEME_IDS.DEFAULT);
     installApi();
     await openApp();
 
@@ -7505,8 +7517,8 @@ describe('general settings theme selection', () => {
 
     expect(document.documentElement).toHaveAttribute(
       'data-theme',
-      'forest-sage'
+      THEME_IDS.FOREST_SAGE
     );
-    expect(localStorage.getItem('color-theme')).toBe('forest-sage');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(THEME_IDS.FOREST_SAGE);
   });
 });

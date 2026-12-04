@@ -1,8 +1,3 @@
-@import './themes/default.css';
-@import './themes/light-blue.css';
-@import './themes/dark-lavender.css';
-@import './themes/forest-sage.css';
-
 .main-layout {
   display: grid;
   grid-template-columns: 388px minmax(0, 1fr);

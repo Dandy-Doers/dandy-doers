@@ -1,6 +1,6 @@
 /*Inspired by the W3C color theme*/
 
-[data-theme='light-blue'] {
+:root {
   /* SIDEBAR THEME! :O  */
   --sidebar-background: #dceaf4;
   --sidebar-section-title: #003366;

@@ -16,6 +16,7 @@ import {
   playAlertSound,
   readAlertSettings,
 } from './AlertSounds';
+import { THEMES, THEME_STORAGE_KEY, getColorTheme } from './Themes';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
@@ -91,10 +92,7 @@ function MyApp() {
   const popupTimeout = useRef(null);
   const [popupTaskId, setPopupTaskId] = useState(null);
 
-  const [savedColorTheme, setSavedColorTheme] = useState(
-    () => localStorage.getItem('color-theme') || 'default'
-  );
-
+  const [savedColorTheme, setSavedColorTheme] = useState(getColorTheme);
   const [colorTheme, setColorTheme] = useState(savedColorTheme);
 
   const [isGeneralSettingsOpen, setIsGeneralSettingsOpen] = useState(false);
@@ -912,7 +910,7 @@ function MyApp() {
   }
 
   function applyTheme() {
-    localStorage.setItem('color-theme', colorTheme);
+    localStorage.setItem(THEME_STORAGE_KEY, colorTheme);
     setSavedColorTheme(colorTheme);
     setIsGeneralSettingsOpen(false);
   }
@@ -1509,44 +1507,18 @@ function MyApp() {
         <h2 id="general-settings-title">Change Theme</h2>
 
         <div className="general-settings-theme-options">
-          <button
-            type="button"
-            aria-pressed={colorTheme === 'default'}
-            onClick={() => {
-              setColorTheme('default');
-            }}
-          >
-            Dandy Doer Original
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={colorTheme === 'light-blue'}
-            onClick={() => {
-              setColorTheme('light-blue');
-            }}
-          >
-            Light Blue
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={colorTheme === 'dark-lavender'}
-            onClick={() => {
-              setColorTheme('dark-lavender');
-            }}
-          >
-            Dark Lavender
-          </button>
-          <button
-            type="button"
-            aria-pressed={colorTheme === 'forest-sage'}
-            onClick={() => {
-              setColorTheme('forest-sage');
-            }}
-          >
-            Forest Sage
-          </button>
+          {THEMES.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={colorTheme === id}
+              onClick={() => {
+                setColorTheme(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <div className="general-settings-dialog-actions">
