@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_ALERT_SETTINGS, playAlertSound } from './AlertSounds';
 
-const WORK_DURATION = 25 * 60 * 1000;
-const BREAK_DURATION = 5 * 60 * 1000;
+const WORK_DURATION_MINUTES = 25;
+const BREAK_DURATION_MINUTES = 5;
+const SECONDS_PER_MINUTE = 60;
+const MILLISECONDS_PER_SECOND = 1000;
+const TIME_COMPONENT_WIDTH = 2;
+const WORK_DURATION =
+  WORK_DURATION_MINUTES * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
+const BREAK_DURATION =
+  BREAK_DURATION_MINUTES * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 const POMODORO_DESCRIPTION =
   'Pomodoro is a time management method where you do focused work for 25 minutes, take a break for 5 minutes, and repeat.';
 
 function formatTime(milliseconds) {
-  const totalSeconds = Math.ceil(milliseconds / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const totalSeconds = Math.ceil(milliseconds / MILLISECONDS_PER_SECOND);
+  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+  return `${String(minutes).padStart(TIME_COMPONENT_WIDTH, '0')}:${String(
+    seconds
+  ).padStart(TIME_COMPONENT_WIDTH, '0')}`;
 }
 
 function PomodoroTimer({ alertSettings = DEFAULT_ALERT_SETTINGS.pomodoro }) {
@@ -43,7 +52,7 @@ function PomodoroTimer({ alertSettings = DEFAULT_ALERT_SETTINGS.pomodoro }) {
     };
 
     updateTimer();
-    const intervalId = setInterval(updateTimer, 1000);
+    const intervalId = setInterval(updateTimer, MILLISECONDS_PER_SECOND);
     return () => clearInterval(intervalId);
   }, [phase, endsAt, isPaused, alertSettings]);
 
