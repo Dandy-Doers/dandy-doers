@@ -37,7 +37,7 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
    npm install
    ```
 
-2. Configure `MONGODB_URI` in `packages/backend/.env` with the connection string for your MongoDB database.
+2. Configure `MONGODB_URI` and `TOKEN_SECRET` in `packages/backend/.env`. Set `MONGODB_URI` to your MongoDB connection string and `TOKEN_SECRET` to a long, random secret used to sign authentication tokens.
 3. Start the backend from the repository root:
 
    ```sh
@@ -60,7 +60,7 @@ Run the test suites:
 npm test
 ```
 
-Check code style and formatting:
+Correct and check code style and formatting:
 
 ```sh
 npm run lint
