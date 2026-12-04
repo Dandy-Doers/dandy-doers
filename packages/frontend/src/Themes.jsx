@@ -2,6 +2,7 @@ import defaultCSS from './themes/default.css?inline';
 import lightBlueCSS from './themes/light-blue.css?inline';
 import darkLavenderCSS from './themes/dark-lavender.css?inline';
 import forestSageCSS from './themes/forest-sage.css?inline';
+import mintMistCSS from './themes/mint-mist.css?inline';
 
 export const THEME_STORAGE_KEY = 'color-theme';
 
@@ -10,6 +11,7 @@ export const THEME_IDS = Object.freeze({
   LIGHT_BLUE: 'light-blue',
   DARK_LAVENDER: 'dark-lavender',
   FOREST_SAGE: 'forest-sage',
+  MINT_MIST: 'mint-mist',
 });
 
 export const THEMES = Object.freeze([
@@ -17,6 +19,7 @@ export const THEMES = Object.freeze([
   { id: THEME_IDS.LIGHT_BLUE, label: 'Light Blue', css: lightBlueCSS },
   { id: THEME_IDS.DARK_LAVENDER, label: 'Dark Lavender', css: darkLavenderCSS },
   { id: THEME_IDS.FOREST_SAGE, label: 'Forest Sage', css: forestSageCSS },
+  { id: THEME_IDS.MINT_MIST, label: 'Mint Mist', css: mintMistCSS },
 ]);
 
 export function normalizeTheme(value) {
