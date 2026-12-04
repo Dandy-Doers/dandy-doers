@@ -21,6 +21,7 @@ jest.unstable_mockModule('./task-services.js', () => ({
   restoreDeletedTask: jest.fn(),
   getDeletedTasks: jest.fn(),
   updateTaskListId: jest.fn(),
+  setTaskCompleted: jest.fn(),
 }));
 
 jest.unstable_mockModule('./list-services.js', () => ({

@@ -187,6 +187,10 @@ if (typeof HTMLDialogElement.prototype.close !== 'function') {
   };
 }
 
+//Bulk mode hides the row checkboxes until bulk select is clicked
+async function enableBulkMode(user) {
+  await user.click(screen.getByRole('button', { name: 'Bulk Select' }));
+}
 //Tests
 //Rendering
 describe('rendering', () => {
@@ -4266,6 +4270,7 @@ describe('task selection', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4324,6 +4329,7 @@ describe('task selection', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4393,6 +4399,7 @@ describe('task selection', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThirdCheckbox = within(taskThird.closest('tr')).getByRole(
@@ -4459,6 +4466,7 @@ describe('select all', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4519,6 +4527,7 @@ describe('select all', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4583,6 +4592,7 @@ describe('select all', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4646,6 +4656,7 @@ describe('select all', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4669,6 +4680,7 @@ describe('select all', () => {
 
 describe('bulk action controls', () => {
   it('hides the controls when no tasks are selected', async () => {
+    const user = userEvent.setup();
     vi.mocked(fetch).mockImplementation((url, options = {}) => {
       // Return the School list
       if (url === 'http://localhost:8000/lists' && !options.method) {
@@ -4707,6 +4719,7 @@ describe('bulk action controls', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4773,6 +4786,7 @@ describe('bulk action controls', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4843,6 +4857,7 @@ describe('bulk action controls', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -4913,6 +4928,7 @@ describe('bulk action controls', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -5040,6 +5056,7 @@ describe('bulk archiving', () => {
     });
 
     // Find the checkboxes associated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -5196,6 +5213,7 @@ describe('bulk archiving', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -5340,6 +5358,7 @@ describe('bulk archiving', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -5493,6 +5512,7 @@ describe('bulk deleting', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -5645,6 +5665,7 @@ describe('bulk deleting', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -5786,6 +5807,7 @@ describe('bulk deleting', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -5942,6 +5964,7 @@ describe('bulk moving', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
     const taskThreeCheckbox = within(taskThree.closest('tr')).getByRole(
@@ -6127,6 +6150,7 @@ describe('bulk moving', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     await user.click(taskOneCheckbox);
@@ -6188,6 +6212,7 @@ describe('bulk moving', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     await user.click(taskOneCheckbox);
@@ -6246,6 +6271,7 @@ describe('bulk moving', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     await user.click(taskOneCheckbox);
@@ -6306,6 +6332,7 @@ describe('bulk moving', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     await user.click(taskOneCheckbox);
@@ -6374,6 +6401,7 @@ describe('bulk moving', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     await user.click(taskOneCheckbox);
@@ -6468,6 +6496,7 @@ describe('bulk moving', () => {
     });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     const table = taskOne.closest('table');
@@ -6574,6 +6603,7 @@ describe('bulk moving', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const table = taskOne.closest('table');
 
@@ -6656,6 +6686,7 @@ describe('switching lists', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -6748,6 +6779,7 @@ describe('switching lists', () => {
     const taskOne = await screen.findByRole('cell', { name: 'Do a backflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
 
     await user.click(taskOneCheckbox);
@@ -6856,6 +6888,7 @@ describe('switching lists', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -6998,6 +7031,7 @@ describe('switching lists', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -7137,6 +7171,7 @@ describe('switching lists', () => {
     const taskTwo = await screen.findByRole('cell', { name: 'Do a frontflip' });
 
     // Find the checkboxes assosciated with each task.
+    await enableBulkMode(user);
     const taskOneCheckbox = within(taskOne.closest('tr')).getByRole('checkbox');
     const taskTwoCheckbox = within(taskTwo.closest('tr')).getByRole('checkbox');
 
@@ -7317,6 +7352,62 @@ describe('logout', () => {
     expect(screen.queryByRole('cell', { name: 'Late task' })).toBeNull();
     expect(localStorage.getItem('token')).toBe('token-b');
   });
+});
+
+describe('bulk select toggle', () => {
+  it('shows completion circles and hides checkboxes by default', async () => {
+    installApi({ tasks: [activeTask] });
+    await openApp();
+    await screen.findByRole('cell', { name: 'Homework' });
+
+    expect(
+      screen.getByRole('button', { name: 'Complete task' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Bulk Select' })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+it('swaps the circles for checkboxes when on bulk select mode', async () => {
+  const user = userEvent.setup();
+  installApi({ tasks: [activeTask] });
+  await openApp();
+  await screen.findByRole('cell', { name: 'Homework' });
+
+  await user.click(screen.getByRole('button', { name: 'Bulk Select' }));
+
+  expect(
+    screen.queryByRole('button', { name: 'Complete task' })
+  ).not.toBeInTheDocument();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Bulk Select' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
+
+it('clears the selection when bulk select is turned off', async () => {
+  const user = userEvent.setup();
+  installApi({ tasks: [activeTask] });
+  await openApp();
+  await screen.findByRole('cell', { name: 'Homework' });
+
+  const taskCheckbox = () =>
+    within(
+      screen.getByRole('cell', { name: 'Homework' }).closest('tr')
+    ).getByRole('checkbox');
+
+  await enableBulkMode(user);
+  await user.click(taskCheckbox());
+  expect(screen.getByText('1 selected')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Bulk Select' }));
+  expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Bulk Select' }));
+
+  expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
+  expect(taskCheckbox()).not.toBeChecked();
 });
 
 describe('general settings theme selection', () => {

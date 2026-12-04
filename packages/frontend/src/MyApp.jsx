@@ -75,6 +75,7 @@ function MyApp() {
   //starts as null, when user clicks set EditingId to the task's id
   const [editingId, setEditingId] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState([]);
+  const [isBulkMode, setIsBulkMode] = useState(false);
 
   //starts as null then wehn user clicks the edit icon set taskDetailsId to the task's id
   const [taskDetailsId, setTaskDetailsId] = useState(null);
@@ -311,6 +312,7 @@ function MyApp() {
       setDeletedTasks([]);
       setSelectedListId(null);
       setSelectedTaskId([]);
+      setIsBulkMode(false);
 
       setEditingId(null);
       setTaskDetailsId(null);
@@ -564,6 +566,39 @@ function MyApp() {
       .catch((error) => {
         console.log(error);
       });
+  }
+
+  async function setTaskCompleted(id, completed) {
+    try {
+      const response = await authFetch(
+        `http://localhost:8000/tasks/${id}/complete`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-type': 'application/json',
+          },
+          body: JSON.stringify({ completed }),
+        }
+      );
+      if (response.status !== 200) {
+        throw new Error(`Unable to update task (${response.status}).`);
+      }
+      const updatedTask = await response.json();
+      setTasks((previous) =>
+        previous.map((task) =>
+          task._id === id ? { ...task, completed: updatedTask.completed } : task
+        )
+      );
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  function toggleBulkMode() {
+    if (isBulkMode) {
+      setSelectedTaskId([]);
+    }
+    setIsBulkMode(!isBulkMode);
   }
 
   function removeOneTask(id) {
@@ -1265,6 +1300,9 @@ function MyApp() {
                     lists={lists}
                     selectedListId={selectedListId}
                     moveTaskToList={moveTaskToList}
+                    setTaskCompleted={setTaskCompleted}
+                    isBulkMode={isBulkMode}
+                    toggleBulkMode={toggleBulkMode}
                   />
                 )}
                 <Form handleSubmit={updateList} />

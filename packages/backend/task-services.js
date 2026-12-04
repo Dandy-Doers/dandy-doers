@@ -225,6 +225,14 @@ function restoreDeletedTask(id) {
   });
 }
 
+function setTaskCompleted(id, completed) {
+  return taskModel.findById(id).then((task) => {
+    if (!task) return null;
+    task.completed = completed;
+    return task.save();
+  });
+}
+
 function getDeletedTasks() {
   return taskModel.find({ deleted: true });
 }
@@ -271,6 +279,7 @@ export {
   moveTasks,
   restoreArchivedTask,
   restoreDeletedTask,
+  setTaskCompleted,
   getDeletedTasks,
   updateTaskListId,
   cleanTags,
