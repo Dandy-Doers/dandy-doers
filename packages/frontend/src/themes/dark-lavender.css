@@ -1,6 +1,6 @@
 :root {
   /* SIDEBAR THEME! :O  */
-  --sidebar-background: #1d1b2d;
+  --sidebar-background: #161b25;
   --sidebar-section-title: #e4d5ff;
 
   /* SIDEBAR THEME: LIST BUTTONS */
@@ -38,7 +38,7 @@
   /* SIDERBAR THEME: UPCOMING TASKS  */
 
   --upcoming-box-border: 2px solid #8096b0;
-  --upcoming-box-background: #434159;
+  --upcoming-box-background: #19212e;
 
   --upcoming-task-table-color: #f3f6fc;
   --upcoming-task-table-td-border-bottom: 1px solid #8096b0;
@@ -66,7 +66,7 @@
   /* SIDERBAR THEME: POMODORO  */
 
   --pomodoro-section-active-border: 1px solid #8096b0;
-  --pomodoro-section-active-background: #434159;
+  --pomodoro-section-active-background: #19212e;
 
   --pomodoro-button-border: 1px solid #8096b0;
   --pomodoro-button-background: #e4d5ff;
