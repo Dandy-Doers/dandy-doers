@@ -1134,6 +1134,47 @@ describe('undoDeleteTask', () => {
       }
     );
   });
+
+  it('returns a deleted archived task to Archived Tasks when undoing delete', async () => {
+    const user = userEvent.setup();
+    const { routes } = installApi({ tasks: [activeTask] });
+    routes.set('PUT http://localhost:8000/tasks/task-1/archive', async () =>
+      jsonResponse({ ...activeTask, archived: true })
+    );
+    routes.set('PUT http://localhost:8000/tasks/task-1/delete', async () =>
+      jsonResponse({ ...activeTask, archived: true, deleted: true })
+    );
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/restore-deleted',
+      async () =>
+        jsonResponse({ ...activeTask, archived: true, deleted: false })
+    );
+
+    await openApp();
+    await screen.findByRole('cell', { name: activeTask.name });
+    await user.click(screen.getByRole('button', { name: 'Archive task' }));
+
+    await openArchivedSection(user);
+    const archivedSection = screen
+      .getByText('Archived Tasks')
+      .closest('details');
+    await user.click(
+      within(screen.getByText(activeTask.name).closest('li')).getByRole(
+        'button',
+        { name: 'Delete' }
+      )
+    );
+    await user.click(screen.getByRole('button', { name: 'UNDO' }));
+
+    await waitFor(() => {
+      expect(archivedSection).toContainElement(
+        within(archivedSection).getByText(activeTask.name)
+      );
+      expect(
+        screen.queryByRole('cell', { name: activeTask.name })
+      ).not.toBeInTheDocument();
+    });
+  });
 });
 
 // Undoes an archived task
