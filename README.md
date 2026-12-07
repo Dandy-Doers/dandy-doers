@@ -24,6 +24,7 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 - Search for tasks by name.
 - Alarms and sounds, with customizeable volume.
 - Pomodoro timer for focus time.
+- Customize website color scheme using preset themes.
 - Access the website without downloading an app.
 
 ## Tech Stack
