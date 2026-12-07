@@ -2436,6 +2436,36 @@ describe('ListSection drag and drop', () => {
     expect(dataTransfer.dropEffect).toBe('move');
     expect(moveTaskToList).toHaveBeenCalledWith('task-1', 'list-2');
   });
+
+  it('ignores drops without a task and selects a list', () => {
+    const moveTaskToList = vi.fn();
+    const onSelectList = vi.fn();
+    const setSelectedTaskId = vi.fn();
+    const dataTransfer = {
+      dropEffect: '',
+      getData: vi.fn(() => ''),
+    };
+    const { container } = render(
+      <ListSection
+        lists={[list, { _id: 'list-2', name: 'Personal' }]}
+        selectedListId={list._id}
+        onSelectList={onSelectList}
+        setSelectedTaskId={setSelectedTaskId}
+        moveTaskToList={moveTaskToList}
+      />
+    );
+    const listRow = container.querySelectorAll('li')[1];
+    const personalButton = screen.getByRole('button', { name: 'Personal' });
+
+    fireEvent.dragOver(listRow, { dataTransfer });
+    fireEvent.drop(listRow, { dataTransfer });
+    fireEvent.click(personalButton);
+
+    expect(dataTransfer.dropEffect).toBe('move');
+    expect(moveTaskToList).not.toHaveBeenCalled();
+    expect(onSelectList).toHaveBeenCalledWith('list-2');
+    expect(setSelectedTaskId).toHaveBeenCalledWith([]);
+  });
 });
 
 describe('TaskDetails component', () => {
