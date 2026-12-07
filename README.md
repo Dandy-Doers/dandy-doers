@@ -14,11 +14,16 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 
 - Create, edit, and delete tasks.
 - Open a task details popup to view or edit its name and notes.
+- Set a deadline for tasks. An alarm will ring when they are due.
+- Choose whether a task should repeat, and if so, daily or weekly.
+- View soon-to-be-due tasks in the sidebar, and select the time frame for those tasks to be shown.
 - Archive tasks and restore them when needed.
 - Move tasks to a deleted section, then restore or permanently delete them.
 - Click and drag tasks to reorder them in a list.
 - Create, rename, and delete multiple to-do lists.
 - Search for tasks by name.
+- Alarms and sounds, with customizeable volume.
+- Pomodoro timer for focus time.
 - Access the website without downloading an app.
 
 ## Tech Stack
