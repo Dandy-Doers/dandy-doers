@@ -30,6 +30,13 @@ import DeadlineCountdown from './DeadlineCountdown';
 import TagIndicator from './TagIndicator';
 import PomodoroTimer from './PomodoroTimer';
 import { THEME_IDS, THEME_STORAGE_KEY } from './Themes';
+import AlertVolumeSettings from './AlertVolumeSettings';
+import {
+  ALERT_SETTINGS_KEY,
+  DEFAULT_ALERT_SETTINGS,
+  readAlertSettings,
+  playAlertSound,
+} from './AlertSounds';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -378,6 +385,194 @@ describe('rendering', () => {
         localStorage.removeItem('alertVolumeSettings');
       } else {
         localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
+  });
+
+  it('reads valid alert settings and falls back for malformed or invalid values', () => {
+    const originalSettings = localStorage.getItem(ALERT_SETTINGS_KEY);
+
+    try {
+      localStorage.removeItem(ALERT_SETTINGS_KEY);
+      expect(readAlertSettings()).toEqual(DEFAULT_ALERT_SETTINGS);
+
+      localStorage.setItem(
+        ALERT_SETTINGS_KEY,
+        JSON.stringify({
+          taskDeadline: { sound: 'minitune3', volume: 35 },
+          pomodoro: { sound: 'unknown', volume: 101 },
+        })
+      );
+      expect(readAlertSettings()).toEqual({
+        taskDeadline: { sound: 'minitune3', volume: 35 },
+        pomodoro: DEFAULT_ALERT_SETTINGS.pomodoro,
+      });
+
+      localStorage.setItem(
+        ALERT_SETTINGS_KEY,
+        JSON.stringify({
+          taskDeadline: { sound: 'minitune1', volume: -1 },
+          pomodoro: { sound: 'minitune2', volume: 2.5 },
+        })
+      );
+      expect(readAlertSettings()).toEqual(DEFAULT_ALERT_SETTINGS);
+
+      localStorage.setItem(ALERT_SETTINGS_KEY, '{not valid json');
+      expect(readAlertSettings()).toEqual(DEFAULT_ALERT_SETTINGS);
+    } finally {
+      if (originalSettings === null) {
+        localStorage.removeItem(ALERT_SETTINGS_KEY);
+      } else {
+        localStorage.setItem(ALERT_SETTINGS_KEY, originalSettings);
+      }
+    }
+  });
+
+  it('uses the fallback sound and reports both asynchronous and synchronous playback errors', async () => {
+    const originalAudio = globalThis.Audio;
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const rejection = new Error('play rejected');
+    const audioInstances = [];
+    const play = vi.fn().mockRejectedValue(rejection);
+
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio(source) {
+        this.source = source;
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
+
+    try {
+      playAlertSound({ sound: 'unknown', volume: 25 }, 'Task Deadline');
+      expect(audioInstances[0].source).toBeTruthy();
+      expect(audioInstances[0].volume).toBe(0.25);
+      await waitFor(() =>
+        expect(consoleError).toHaveBeenCalledWith(
+          'Unable to play the Task Deadline alert:',
+          rejection
+        )
+      );
+
+      const synchronousError = new Error('play threw');
+      play.mockImplementationOnce(() => {
+        throw synchronousError;
+      });
+      playAlertSound({ sound: 'minitune2', volume: 80 }, 'Pomodoro');
+      expect(consoleError).toHaveBeenCalledWith(
+        'Unable to play the Pomodoro alert:',
+        synchronousError
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      consoleError.mockRestore();
+    }
+  });
+
+  it('covers alert volume preview branches and updates both controls', async () => {
+    const originalSettings = localStorage.getItem(ALERT_SETTINGS_KEY);
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValue(new Error('preview rejected'));
+    const pause = vi
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const onChange = vi.fn();
+    const onClose = vi.fn();
+    const settings = {
+      taskDeadline: { sound: 'unknown', volume: 40 },
+      pomodoro: { sound: 'minitune2', volume: 60 },
+    };
+
+    try {
+      const view = render(
+        <AlertVolumeSettings
+          settings={settings}
+          onChange={onChange}
+          onClose={onClose}
+        />
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Alert Volume Settings',
+      });
+
+      const taskVolume = within(dialog).getByRole('slider', {
+        name: 'Task Deadline Alert volume',
+      });
+      fireEvent.pointerDown(taskVolume);
+      fireEvent.pointerDown(taskVolume);
+      await waitFor(() =>
+        expect(consoleError).toHaveBeenCalledWith(
+          'Unable to preview the Task Deadline Alert alert:',
+          expect.any(Error)
+        )
+      );
+      expect(play).toHaveBeenCalledTimes(1);
+
+      fireEvent.pointerCancel(taskVolume);
+      expect(pause).toHaveBeenCalled();
+      fireEvent.keyDown(taskVolume);
+      fireEvent.keyUp(taskVolume);
+      fireEvent.blur(taskVolume);
+
+      fireEvent.change(taskVolume, { target: { value: '45' } });
+      expect(onChange).toHaveBeenCalledWith('taskDeadline', {
+        sound: 'unknown',
+        volume: 45,
+      });
+
+      const pomodoroSound = within(dialog).getByRole('combobox', {
+        name: 'Pomodoro Timer Alert sound',
+      });
+      await userEvent.selectOptions(pomodoroSound, 'minitune4');
+      expect(onChange).toHaveBeenCalledWith('pomodoro', {
+        sound: 'minitune4',
+        volume: 60,
+      });
+
+      const pomodoroVolume = within(dialog).getByRole('slider', {
+        name: 'Pomodoro Timer Alert volume',
+      });
+      fireEvent.change(pomodoroVolume, { target: { value: '65' } });
+      expect(onChange).toHaveBeenCalledWith('pomodoro', {
+        sound: 'minitune2',
+        volume: 65,
+      });
+
+      dialog.querySelectorAll('audio').forEach((audio) => audio.remove());
+      fireEvent.pointerDown(taskVolume);
+      fireEvent.change(taskVolume, { target: { value: '50' } });
+      await userEvent.selectOptions(pomodoroSound, 'minitune5');
+      fireEvent.pointerUp(window);
+      fireEvent.pointerCancel(window);
+      fireEvent.keyUp(window);
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Close Alert Volume Settings' })
+      );
+      expect(onClose).toHaveBeenCalled();
+
+      fireEvent.click(dialog);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      fireEvent.click(dialog.parentElement);
+      expect(onClose).toHaveBeenCalledTimes(2);
+
+      view.unmount();
+      expect(pause).toHaveBeenCalled();
+    } finally {
+      play.mockRestore();
+      pause.mockRestore();
+      consoleError.mockRestore();
+      if (originalSettings === null) {
+        localStorage.removeItem(ALERT_SETTINGS_KEY);
+      } else {
+        localStorage.setItem(ALERT_SETTINGS_KEY, originalSettings);
       }
     }
   });
