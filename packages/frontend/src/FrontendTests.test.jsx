@@ -377,6 +377,15 @@ describe('rendering', () => {
           }
         );
       });
+
+      await userEvent.click(
+        within(dialog).getByRole('button', {
+          name: 'Close Alert Volume Settings',
+        })
+      );
+      expect(
+        screen.queryByRole('dialog', { name: 'Alert Volume Settings' })
+      ).not.toBeInTheDocument();
     } finally {
       vi.stubGlobal('fetch', originalFetch);
       playSpy.mockRestore();
@@ -4124,6 +4133,135 @@ describe('taskDetails', () => {
     }
   }, 10_000);
 
+  it('does not update an expired repeating deadline after an advance conflict', async () => {
+    const originalAudio = globalThis.Audio;
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredDate = new Date(Date.now() - 10_000);
+    const expiredDeadline = expiredDate.toISOString();
+    const repeatingTask = {
+      ...activeTask,
+      deadline: expiredDeadline,
+      repeat: 'daily',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+      async () => jsonResponse(repeatingTask, 409)
+    );
+
+    try {
+      await openApp();
+      await waitFor(
+        () => {
+          expect(fetchMock).toHaveBeenCalledWith(
+            'http://localhost:8000/tasks/task-1/deadline/advance',
+            expect.objectContaining({ method: 'PUT' })
+          );
+        },
+        { timeout: 7000, interval: 100 }
+      );
+      expect(screen.queryAllByText('Homework').length).toBeGreaterThan(0);
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  }, 10_000);
+
+  it('logs an error when advancing an expired repeating deadline fails', async () => {
+    const originalAudio = globalThis.Audio;
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredDate = new Date(Date.now() - 10_000);
+    const expiredDeadline = expiredDate.toISOString();
+    const repeatingTask = {
+      ...activeTask,
+      deadline: expiredDeadline,
+      repeat: 'weekly',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+      async () => jsonResponse(repeatingTask, 500)
+    );
+
+    try {
+      await openApp();
+      await waitFor(
+        () => {
+          expect(fetchMock).toHaveBeenCalledWith(
+            'http://localhost:8000/tasks/task-1/deadline/advance',
+            expect.objectContaining({ method: 'PUT' })
+          );
+        },
+        { timeout: 7000, interval: 100 }
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        'Could not clear expired task deadline:',
+        expect.objectContaining({
+          message: 'Unable to advance task deadline (500).',
+        })
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      consoleError.mockRestore();
+    }
+  }, 10_000);
+
+  it('logs an error when clearing an expired deadline fails', async () => {
+    const originalAudio = globalThis.Audio;
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredTask = {
+      ...activeTask,
+      deadline: '2000-01-01T00:00:00.000Z',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [expiredTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline',
+      async () => jsonResponse(expiredTask, 500)
+    );
+
+    try {
+      await openApp();
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:8000/tasks/task-1/deadline',
+          expect.objectContaining({
+            method: 'PUT',
+            body: JSON.stringify({ deadline: null }),
+          })
+        );
+      });
+      expect(consoleError).toHaveBeenCalledWith(
+        'Could not clear expired task deadline:',
+        expect.objectContaining({
+          message: 'Unable to clear expired task deadline (500).',
+        })
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      consoleError.mockRestore();
+    }
+  });
+
   it('saves the deadline through the deadline endpoint', async () => {
     const user = userEvent.setup();
     const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -4430,23 +4568,30 @@ describe('task request failures', () => {
   });
 
   it('logs rejected task/list loading and mutation requests', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     const { routes } = installApi({ tasks: [activeTask] });
     const error = new Error('Network unavailable');
     routes.set('GET http://localhost:8000/tasks', () => Promise.reject(error));
     routes.set('GET http://localhost:8000/lists', async () =>
       jsonResponse([], 503)
     );
-    render(<MyApp />);
-    await waitFor(() => {
-      expect(console.error).toHaveBeenCalledWith(
-        'Could not load tasks:',
-        error
-      );
-      expect(console.error).toHaveBeenCalledWith(
-        'Could not load lists:',
-        expect.objectContaining({ message: 'Unable to load lists (503).' })
-      );
-    });
+    try {
+      render(<MyApp />);
+      await waitFor(() => {
+        expect(consoleError).toHaveBeenCalledWith(
+          'Could not load tasks:',
+          error
+        );
+        expect(consoleError).toHaveBeenCalledWith(
+          'Could not load lists:',
+          expect.objectContaining({ message: 'Unable to load lists (503).' })
+        );
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
 
