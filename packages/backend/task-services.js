@@ -1,19 +1,20 @@
 import taskModel from './task.js';
 import listModel from './list.js';
 
-function getTasks(name) {
+function getTasks(userId, name) {
   let promise;
   if (!name) {
-    promise = taskModel.find().sort({ position: 1 });
+    promise = taskModel.find({ userId }).sort({ position: 1 });
   } else {
-    promise = findTaskByName(name);
+    promise = findTaskByName(userId, name);
   }
   return promise;
 }
 
-async function reorderTasks(listId, taskIds) {
+async function reorderTasks(userId, listId, taskIds) {
   // Find all tasks in the specified list
   const tasks = await taskModel.find({
+    userId: userId,
     listId: listId,
     archived: false,
     deleted: false,
@@ -39,6 +40,7 @@ async function reorderTasks(listId, taskIds) {
       filter: {
         _id: taskId,
         listId: listId,
+        userId: userId,
       },
       update: {
         $set: { position: index },
@@ -50,13 +52,14 @@ async function reorderTasks(listId, taskIds) {
   await taskModel.bulkWrite(operations);
 
   // Return the tasks in their new order
-  return taskModel.find({ listId: listId }).sort({ position: 1 });
+  return taskModel.find({ listId: listId, userId }).sort({ position: 1 });
 }
 
-async function moveTasks(taskId, newListId) {
+async function moveTasks(userId, taskId, newListId) {
   // Find the task to move
   const task = await taskModel.findOne({
     _id: taskId,
+    userId: userId,
     archived: false,
     deleted: false,
   });
@@ -67,7 +70,7 @@ async function moveTasks(taskId, newListId) {
   const oldListId = task.listId;
 
   // Validate that the destination list exists
-  const newList = await listModel.findById(newListId);
+  const newList = await listModel.findOne({ _id: newListId, userId });
 
   if (!newList) return null;
 
@@ -79,6 +82,7 @@ async function moveTasks(taskId, newListId) {
   // Find remaining tasks in the original list
   const oldListTasks = await taskModel
     .find({
+      userId: userId,
       listId: oldListId,
       _id: { $ne: taskId },
       archived: false,
@@ -92,6 +96,7 @@ async function moveTasks(taskId, newListId) {
       filter: {
         _id: task._id,
         listId: oldListId,
+        userId: userId,
       },
       update: {
         $set: { position: index },
@@ -107,6 +112,7 @@ async function moveTasks(taskId, newListId) {
   // Find tasks in the destination list
   const newListTasks = await taskModel
     .find({
+      userId: userId,
       listId: newListId,
       archived: false,
       deleted: false,
@@ -130,26 +136,26 @@ async function moveTasks(taskId, newListId) {
   return task;
 }
 
-function findTaskById(id) {
+function findTaskById(userId, id) {
   // /tasks/<id>
-  return taskModel.findById(id);
+  return taskModel.findOne({ _id: id, userId });
 }
 
-function findTaskByName(name) {
+function findTaskByName(userId, name) {
   // /tasks?name=<name>
-  return taskModel.find({ name: name }).sort({ position: 1 });
+  return taskModel.find({ name: name, userId }).sort({ position: 1 });
 }
 
-function addTask(task) {
+function addTask(userId, task) {
   // /tasks
-  const taskToAdd = new taskModel(task);
+  const taskToAdd = new taskModel(...task, userId);
   const promise = taskToAdd.save();
   return promise;
 }
 
 //finds a task by id & updates its name, then saves the change
-function updateTask(id, updatedFields) {
-  return taskModel.findById(id).then((task) => {
+function updateTask(userId, id, updatedFields) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     if (updatedFields.name !== undefined) task.name = updatedFields.name;
     if (updatedFields.notes !== undefined) task.notes = updatedFields.notes;
@@ -159,32 +165,38 @@ function updateTask(id, updatedFields) {
   });
 }
 
-function updateDeadline(id, deadline) {
-  return taskModel.findById(id).then((task) => {
+function updateDeadline(userId, id, deadline) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.deadline = deadline;
     return task.save();
   });
 }
 
-function updateRepeat(id, repeat) {
-  return taskModel.findById(id).then((task) => {
+function updateRepeat(userId, id, repeat) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.repeat = repeat;
     return task.save();
   });
 }
 
-function advanceDeadline(id, expectedDeadline, expectedRepeat, deadline) {
+function advanceDeadline(
+  userId,
+  id,
+  expectedDeadline,
+  expectedRepeat,
+  deadline
+) {
   return taskModel.findOneAndUpdate(
-    { _id: id, deadline: expectedDeadline, repeat: expectedRepeat },
+    { _id: id, userId, deadline: expectedDeadline, repeat: expectedRepeat },
     { $set: { deadline } },
     { new: true, runValidators: true }
   );
 }
 
-function archiveTask(id) {
-  return taskModel.findById(id).then((task) => {
+function archiveTask(userId, id) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.archived = true;
     task.deadline = null;
@@ -192,8 +204,8 @@ function archiveTask(id) {
   });
 }
 
-function deleteTask(id) {
-  return taskModel.findById(id).then((task) => {
+function deleteTask(userId, id) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.deleted = true;
     task.deadline = null;
@@ -201,45 +213,45 @@ function deleteTask(id) {
   });
 }
 
-function permanentlyDeleteTask(id) {
-  return taskModel.findOneAndDelete({ _id: id, deleted: true });
+function permanentlyDeleteTask(userId, id) {
+  return taskModel.findOneAndDelete({ _id: id, userId, deleted: true });
 }
 
 function getArchivedTasks() {
-  return taskModel.find({ archived: true });
+  return taskModel.find({ userId, archived: true });
 }
 
-function restoreArchivedTask(id) {
-  return taskModel.findById(id).then((task) => {
+function restoreArchivedTask(userId, id) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.archived = false;
     return task.save();
   });
 }
 
-function restoreDeletedTask(id) {
-  return taskModel.findById(id).then((task) => {
+function restoreDeletedTask(userId, id) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.deleted = false;
     return task.save();
   });
 }
 
-function setTaskCompleted(id, completed) {
-  return taskModel.findById(id).then((task) => {
+function setTaskCompleted(userId, id, completed) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.completed = completed;
     return task.save();
   });
 }
 
-function getDeletedTasks() {
-  return taskModel.find({ deleted: true });
+function getDeletedTasks(userId) {
+  return taskModel.find({ userId, deleted: true });
 }
 
 //finds a task by id & updates its listid, then saves the change
-function updateTaskListId(id, targetListId) {
-  return taskModel.findById(id).then((task) => {
+function updateTaskListId(userId, id, targetListId) {
+  return findTaskById(userId, id).then((task) => {
     if (!task) return null;
     task.listId = targetListId;
     return task.save();
