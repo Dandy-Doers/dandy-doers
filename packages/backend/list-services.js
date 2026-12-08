@@ -1,33 +1,33 @@
 import taskModel from './task.js';
 import listModel from './list.js';
 
-function getLists() {
-  return listModel.find();
+function getLists(userId) {
+  return listModel.find({ userId });
 }
 
-function findListById(id) {
-  return listModel.findById(id);
+function findListById(userId, list) {
+  return listModel.findOne({ _id: id, userId });
 }
 
-function addList(list) {
-  const listToAdd = new listModel(list);
+function addList(userId, list) {
+  const listToAdd = new listModel({ ...list, userId });
   return listToAdd.save();
 }
 
-function updateListName(id, updatedName) {
-  return listModel.findById(id).then((list) => {
+function updateListName(userId, id, updatedName) {
+  return findLListById(userId, id).then((list) => {
     if (!list) return null;
     list.name = updatedName.name;
     return list.save();
   });
 }
 
-async function deleteList(id) {
-  const list = await listModel.findById(id);
+async function deleteList(userId, id) {
+  const list = await findListById(userId, id);
   if (!list) return null;
 
   // delete all tasks before deleting list to prevent orphaned tasks
-  await taskModel.deleteMany({ listId: list._id });
+  await taskModel.deleteMany({ listId: list._id, userId });
   return listModel.findByIdAndDelete(list._id);
 }
 
