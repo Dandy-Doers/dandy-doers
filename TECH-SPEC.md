@@ -63,7 +63,7 @@ As a student who likes visual design, I want to change the background theme so I
 8. The application shall allow users to customize their deadline notification preferences and recurrences and preserve those changes.  
 9. The application shall allow users to customize their normal and pomodoro timer preferences and preserve those changes. 
 10. The application shall allow users to drag and drop tasks to another valid list. 
-Deleting a list shall also delete its associated tasks so that no orphaned tasks remain.
+11. Deleting a list shall also delete its associated tasks so that no orphaned tasks remain.
 
 ### Technical Requirements
 
