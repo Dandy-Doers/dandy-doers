@@ -148,7 +148,7 @@ function findTaskByName(userId, name) {
 
 function addTask(userId, task) {
   // /tasks
-  const taskToAdd = new taskModel(...task, userId);
+  const taskToAdd = new taskModel({ ...task, userId });
   const promise = taskToAdd.save();
   return promise;
 }

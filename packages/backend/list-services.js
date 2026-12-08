@@ -5,7 +5,7 @@ function getLists(userId) {
   return listModel.find({ userId });
 }
 
-function findListById(userId, list) {
+function findListById(userId, id) {
   return listModel.findOne({ _id: id, userId });
 }
 
