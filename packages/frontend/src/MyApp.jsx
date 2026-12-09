@@ -586,7 +586,14 @@ function MyApp() {
       })
       .then((restoredTask) => {
         if (restoredTask !== null) {
-          setTasks((currentTasks) => [...currentTasks, restoredTask]);
+          if (restoredTask.archived) {
+            setArchivedTasks((currentArchivedTasks) => [
+              ...currentArchivedTasks,
+              restoredTask,
+            ]);
+          } else {
+            setTasks((currentTasks) => [...currentTasks, restoredTask]);
+          }
 
           setDeletedTasks((currentDeletedTasks) =>
             currentDeletedTasks.filter((task) => task._id !== id)

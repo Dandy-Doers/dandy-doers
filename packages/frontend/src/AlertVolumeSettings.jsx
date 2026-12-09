@@ -30,6 +30,7 @@ function AlertVolumeControl({ title, settings, onChange }) {
     isPreviewingRef.current = false;
     setIsPreviewing(false);
     const audio = audioRef.current;
+    /* v8 ignore else -- the audio ref is present while this control is mounted */
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
@@ -43,6 +44,7 @@ function AlertVolumeControl({ title, settings, onChange }) {
       isPreviewingRef.current = false;
       setIsPreviewing(false);
       const audio = audioRef.current;
+      /* v8 ignore else -- the audio ref is present while this control is mounted */
       if (audio) {
         audio.pause();
         audio.currentTime = 0;
@@ -68,6 +70,7 @@ function AlertVolumeControl({ title, settings, onChange }) {
 
   function updateVolume(event) {
     const volume = Number(event.target.value);
+    /* v8 ignore else -- the range and audio control unmount together */
     if (audioRef.current) audioRef.current.volume = volume / 100;
     onChange({ ...settings, volume });
   }

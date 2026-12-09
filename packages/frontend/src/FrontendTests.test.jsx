@@ -30,6 +30,13 @@ import DeadlineCountdown from './DeadlineCountdown';
 import TagIndicator from './TagIndicator';
 import PomodoroTimer from './PomodoroTimer';
 import { THEME_IDS, THEME_STORAGE_KEY } from './Themes';
+import AlertVolumeSettings from './AlertVolumeSettings';
+import {
+  ALERT_SETTINGS_KEY,
+  DEFAULT_ALERT_SETTINGS,
+  readAlertSettings,
+  playAlertSound,
+} from './AlertSounds';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -370,6 +377,15 @@ describe('rendering', () => {
           }
         );
       });
+
+      await userEvent.click(
+        within(dialog).getByRole('button', {
+          name: 'Close Alert Volume Settings',
+        })
+      );
+      expect(
+        screen.queryByRole('dialog', { name: 'Alert Volume Settings' })
+      ).not.toBeInTheDocument();
     } finally {
       vi.stubGlobal('fetch', originalFetch);
       playSpy.mockRestore();
@@ -378,6 +394,194 @@ describe('rendering', () => {
         localStorage.removeItem('alertVolumeSettings');
       } else {
         localStorage.setItem('alertVolumeSettings', originalSettings);
+      }
+    }
+  });
+
+  it('reads valid alert settings and falls back for malformed or invalid values', () => {
+    const originalSettings = localStorage.getItem(ALERT_SETTINGS_KEY);
+
+    try {
+      localStorage.removeItem(ALERT_SETTINGS_KEY);
+      expect(readAlertSettings()).toEqual(DEFAULT_ALERT_SETTINGS);
+
+      localStorage.setItem(
+        ALERT_SETTINGS_KEY,
+        JSON.stringify({
+          taskDeadline: { sound: 'minitune3', volume: 35 },
+          pomodoro: { sound: 'unknown', volume: 101 },
+        })
+      );
+      expect(readAlertSettings()).toEqual({
+        taskDeadline: { sound: 'minitune3', volume: 35 },
+        pomodoro: DEFAULT_ALERT_SETTINGS.pomodoro,
+      });
+
+      localStorage.setItem(
+        ALERT_SETTINGS_KEY,
+        JSON.stringify({
+          taskDeadline: { sound: 'minitune1', volume: -1 },
+          pomodoro: { sound: 'minitune2', volume: 2.5 },
+        })
+      );
+      expect(readAlertSettings()).toEqual(DEFAULT_ALERT_SETTINGS);
+
+      localStorage.setItem(ALERT_SETTINGS_KEY, '{not valid json');
+      expect(readAlertSettings()).toEqual(DEFAULT_ALERT_SETTINGS);
+    } finally {
+      if (originalSettings === null) {
+        localStorage.removeItem(ALERT_SETTINGS_KEY);
+      } else {
+        localStorage.setItem(ALERT_SETTINGS_KEY, originalSettings);
+      }
+    }
+  });
+
+  it('uses the fallback sound and reports both asynchronous and synchronous playback errors', async () => {
+    const originalAudio = globalThis.Audio;
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const rejection = new Error('play rejected');
+    const audioInstances = [];
+    const play = vi.fn().mockRejectedValue(rejection);
+
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio(source) {
+        this.source = source;
+        this.play = play;
+        audioInstances.push(this);
+      })
+    );
+
+    try {
+      playAlertSound({ sound: 'unknown', volume: 25 }, 'Task Deadline');
+      expect(audioInstances[0].source).toBeTruthy();
+      expect(audioInstances[0].volume).toBe(0.25);
+      await waitFor(() =>
+        expect(consoleError).toHaveBeenCalledWith(
+          'Unable to play the Task Deadline alert:',
+          rejection
+        )
+      );
+
+      const synchronousError = new Error('play threw');
+      play.mockImplementationOnce(() => {
+        throw synchronousError;
+      });
+      playAlertSound({ sound: 'minitune2', volume: 80 }, 'Pomodoro');
+      expect(consoleError).toHaveBeenCalledWith(
+        'Unable to play the Pomodoro alert:',
+        synchronousError
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      consoleError.mockRestore();
+    }
+  });
+
+  it('covers alert volume preview branches and updates both controls', async () => {
+    const originalSettings = localStorage.getItem(ALERT_SETTINGS_KEY);
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValue(new Error('preview rejected'));
+    const pause = vi
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const onChange = vi.fn();
+    const onClose = vi.fn();
+    const settings = {
+      taskDeadline: { sound: 'unknown', volume: 40 },
+      pomodoro: { sound: 'minitune2', volume: 60 },
+    };
+
+    try {
+      const view = render(
+        <AlertVolumeSettings
+          settings={settings}
+          onChange={onChange}
+          onClose={onClose}
+        />
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Alert Volume Settings',
+      });
+
+      const taskVolume = within(dialog).getByRole('slider', {
+        name: 'Task Deadline Alert volume',
+      });
+      fireEvent.pointerDown(taskVolume);
+      fireEvent.pointerDown(taskVolume);
+      await waitFor(() =>
+        expect(consoleError).toHaveBeenCalledWith(
+          'Unable to preview the Task Deadline Alert alert:',
+          expect.any(Error)
+        )
+      );
+      expect(play).toHaveBeenCalledTimes(1);
+
+      fireEvent.pointerCancel(taskVolume);
+      expect(pause).toHaveBeenCalled();
+      fireEvent.keyDown(taskVolume);
+      fireEvent.keyUp(taskVolume);
+      fireEvent.blur(taskVolume);
+
+      fireEvent.change(taskVolume, { target: { value: '45' } });
+      expect(onChange).toHaveBeenCalledWith('taskDeadline', {
+        sound: 'unknown',
+        volume: 45,
+      });
+
+      const pomodoroSound = within(dialog).getByRole('combobox', {
+        name: 'Pomodoro Timer Alert sound',
+      });
+      await userEvent.selectOptions(pomodoroSound, 'minitune4');
+      expect(onChange).toHaveBeenCalledWith('pomodoro', {
+        sound: 'minitune4',
+        volume: 60,
+      });
+
+      const pomodoroVolume = within(dialog).getByRole('slider', {
+        name: 'Pomodoro Timer Alert volume',
+      });
+      fireEvent.change(pomodoroVolume, { target: { value: '65' } });
+      expect(onChange).toHaveBeenCalledWith('pomodoro', {
+        sound: 'minitune2',
+        volume: 65,
+      });
+
+      dialog.querySelectorAll('audio').forEach((audio) => audio.remove());
+      fireEvent.pointerDown(taskVolume);
+      fireEvent.change(taskVolume, { target: { value: '50' } });
+      await userEvent.selectOptions(pomodoroSound, 'minitune5');
+      fireEvent.pointerUp(window);
+      fireEvent.pointerCancel(window);
+      fireEvent.keyUp(window);
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Close Alert Volume Settings' })
+      );
+      expect(onClose).toHaveBeenCalled();
+
+      fireEvent.click(dialog);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      fireEvent.click(dialog.parentElement);
+      expect(onClose).toHaveBeenCalledTimes(2);
+
+      view.unmount();
+      expect(pause).toHaveBeenCalled();
+    } finally {
+      play.mockRestore();
+      pause.mockRestore();
+      consoleError.mockRestore();
+      if (originalSettings === null) {
+        localStorage.removeItem(ALERT_SETTINGS_KEY);
+      } else {
+        localStorage.setItem(ALERT_SETTINGS_KEY, originalSettings);
       }
     }
   });
@@ -1133,6 +1337,47 @@ describe('undoDeleteTask', () => {
         body: JSON.stringify({ deleted: false }),
       }
     );
+  });
+
+  it('returns a deleted archived task to Archived Tasks when undoing delete', async () => {
+    const user = userEvent.setup();
+    const { routes } = installApi({ tasks: [activeTask] });
+    routes.set('PUT http://localhost:8000/tasks/task-1/archive', async () =>
+      jsonResponse({ ...activeTask, archived: true })
+    );
+    routes.set('PUT http://localhost:8000/tasks/task-1/delete', async () =>
+      jsonResponse({ ...activeTask, archived: true, deleted: true })
+    );
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/restore-deleted',
+      async () =>
+        jsonResponse({ ...activeTask, archived: true, deleted: false })
+    );
+
+    await openApp();
+    await screen.findByRole('cell', { name: activeTask.name });
+    await user.click(screen.getByRole('button', { name: 'Archive task' }));
+
+    await openArchivedSection(user);
+    const archivedSection = screen
+      .getByText('Archived Tasks')
+      .closest('details');
+    await user.click(
+      within(screen.getByText(activeTask.name).closest('li')).getByRole(
+        'button',
+        { name: 'Delete' }
+      )
+    );
+    await user.click(screen.getByRole('button', { name: 'UNDO' }));
+
+    await waitFor(() => {
+      expect(archivedSection).toContainElement(
+        within(archivedSection).getByText(activeTask.name)
+      );
+      expect(
+        screen.queryByRole('cell', { name: activeTask.name })
+      ).not.toBeInTheDocument();
+    });
   });
 });
 
@@ -2240,6 +2485,36 @@ describe('ListSection drag and drop', () => {
 
     expect(dataTransfer.dropEffect).toBe('move');
     expect(moveTaskToList).toHaveBeenCalledWith('task-1', 'list-2');
+  });
+
+  it('ignores drops without a task and selects a list', () => {
+    const moveTaskToList = vi.fn();
+    const onSelectList = vi.fn();
+    const setSelectedTaskId = vi.fn();
+    const dataTransfer = {
+      dropEffect: '',
+      getData: vi.fn(() => ''),
+    };
+    const { container } = render(
+      <ListSection
+        lists={[list, { _id: 'list-2', name: 'Personal' }]}
+        selectedListId={list._id}
+        onSelectList={onSelectList}
+        setSelectedTaskId={setSelectedTaskId}
+        moveTaskToList={moveTaskToList}
+      />
+    );
+    const listRow = container.querySelectorAll('li')[1];
+    const personalButton = screen.getByRole('button', { name: 'Personal' });
+
+    fireEvent.dragOver(listRow, { dataTransfer });
+    fireEvent.drop(listRow, { dataTransfer });
+    fireEvent.click(personalButton);
+
+    expect(dataTransfer.dropEffect).toBe('move');
+    expect(moveTaskToList).not.toHaveBeenCalled();
+    expect(onSelectList).toHaveBeenCalledWith('list-2');
+    expect(setSelectedTaskId).toHaveBeenCalledWith([]);
   });
 });
 
@@ -3899,6 +4174,135 @@ describe('taskDetails', () => {
     }
   }, 10_000);
 
+  it('does not update an expired repeating deadline after an advance conflict', async () => {
+    const originalAudio = globalThis.Audio;
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredDate = new Date(Date.now() - 10_000);
+    const expiredDeadline = expiredDate.toISOString();
+    const repeatingTask = {
+      ...activeTask,
+      deadline: expiredDeadline,
+      repeat: 'daily',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+      async () => jsonResponse(repeatingTask, 409)
+    );
+
+    try {
+      await openApp();
+      await waitFor(
+        () => {
+          expect(fetchMock).toHaveBeenCalledWith(
+            'http://localhost:8000/tasks/task-1/deadline/advance',
+            expect.objectContaining({ method: 'PUT' })
+          );
+        },
+        { timeout: 7000, interval: 100 }
+      );
+      expect(screen.queryAllByText('Homework').length).toBeGreaterThan(0);
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+    }
+  }, 10_000);
+
+  it('logs an error when advancing an expired repeating deadline fails', async () => {
+    const originalAudio = globalThis.Audio;
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredDate = new Date(Date.now() - 10_000);
+    const expiredDeadline = expiredDate.toISOString();
+    const repeatingTask = {
+      ...activeTask,
+      deadline: expiredDeadline,
+      repeat: 'weekly',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [repeatingTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline/advance',
+      async () => jsonResponse(repeatingTask, 500)
+    );
+
+    try {
+      await openApp();
+      await waitFor(
+        () => {
+          expect(fetchMock).toHaveBeenCalledWith(
+            'http://localhost:8000/tasks/task-1/deadline/advance',
+            expect.objectContaining({ method: 'PUT' })
+          );
+        },
+        { timeout: 7000, interval: 100 }
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        'Could not clear expired task deadline:',
+        expect.objectContaining({
+          message: 'Unable to advance task deadline (500).',
+        })
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      consoleError.mockRestore();
+    }
+  }, 10_000);
+
+  it('logs an error when clearing an expired deadline fails', async () => {
+    const originalAudio = globalThis.Audio;
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(function MockAudio() {
+        this.play = vi.fn().mockResolvedValue(undefined);
+      })
+    );
+    const expiredTask = {
+      ...activeTask,
+      deadline: '2000-01-01T00:00:00.000Z',
+    };
+    const { routes, fetchMock } = installApi({ tasks: [expiredTask] });
+    routes.set(
+      'PUT http://localhost:8000/tasks/task-1/deadline',
+      async () => jsonResponse(expiredTask, 500)
+    );
+
+    try {
+      await openApp();
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:8000/tasks/task-1/deadline',
+          expect.objectContaining({
+            method: 'PUT',
+            body: JSON.stringify({ deadline: null }),
+          })
+        );
+      });
+      expect(consoleError).toHaveBeenCalledWith(
+        'Could not clear expired task deadline:',
+        expect.objectContaining({
+          message: 'Unable to clear expired task deadline (500).',
+        })
+      );
+    } finally {
+      vi.stubGlobal('Audio', originalAudio);
+      consoleError.mockRestore();
+    }
+  });
+
   it('saves the deadline through the deadline endpoint', async () => {
     const user = userEvent.setup();
     const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -4205,23 +4609,30 @@ describe('task request failures', () => {
   });
 
   it('logs rejected task/list loading and mutation requests', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     const { routes } = installApi({ tasks: [activeTask] });
     const error = new Error('Network unavailable');
     routes.set('GET http://localhost:8000/tasks', () => Promise.reject(error));
     routes.set('GET http://localhost:8000/lists', async () =>
       jsonResponse([], 503)
     );
-    render(<MyApp />);
-    await waitFor(() => {
-      expect(console.error).toHaveBeenCalledWith(
-        'Could not load tasks:',
-        error
-      );
-      expect(console.error).toHaveBeenCalledWith(
-        'Could not load lists:',
-        expect.objectContaining({ message: 'Unable to load lists (503).' })
-      );
-    });
+    try {
+      render(<MyApp />);
+      await waitFor(() => {
+        expect(consoleError).toHaveBeenCalledWith(
+          'Could not load tasks:',
+          error
+        );
+        expect(consoleError).toHaveBeenCalledWith(
+          'Could not load lists:',
+          expect.objectContaining({ message: 'Unable to load lists (503).' })
+        );
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
 
