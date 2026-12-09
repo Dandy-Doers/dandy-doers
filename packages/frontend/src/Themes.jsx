@@ -26,9 +26,9 @@ export function normalizeTheme(value) {
   return THEMES.some(({ id }) => id === value) ? value : THEME_IDS.DEFAULT;
 }
 
-export function getColorTheme() {
+export function getColorTheme(storageKey = THEME_STORAGE_KEY) {
   try {
-    return normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY));
+    return normalizeTheme(localStorage.getItem(storageKey));
   } catch {
     return THEME_IDS.DEFAULT;
   }

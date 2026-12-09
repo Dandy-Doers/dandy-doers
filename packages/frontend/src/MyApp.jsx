@@ -17,6 +17,7 @@ import {
   readAlertSettings,
 } from './AlertSounds';
 import { THEMES, THEME_STORAGE_KEY, getColorTheme } from './Themes';
+import { getUserKey } from './UserSettings';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
@@ -25,10 +26,10 @@ function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-function getUpcomingSettings() {
+function getUpcomingSettings(storageKey = UPCOMING_SETTINGS_KEY) {
   try {
     const storedSettings = JSON.parse(
-      localStorage.getItem(UPCOMING_SETTINGS_KEY) ?? 'null'
+      localStorage.getItem(storageKey) ?? 'null'
     );
     if (
       storedSettings?.mode === 'all' ||
@@ -53,10 +54,18 @@ function MyApp() {
     lists.find((list) => list._id === selectedListId) ?? lists[0] ?? null;
   const [isCreateListOpen, setIsCreateListOpen] = useState(false);
   const [isUpcomingSettingsOpen, setIsUpcomingSettingsOpen] = useState(false);
-  const [upcomingSettings, setUpcomingSettings] = useState(getUpcomingSettings);
+  const [upcomingSettings, setUpcomingSettings] = useState(() =>
+    getUpcomingSettings(
+      getUserKey(UPCOMING_SETTINGS_KEY, localStorage.getItem('token'))
+    )
+  );
   const [isAlertVolumeSettingsOpen, setIsAlertVolumeSettingsOpen] =
     useState(false);
-  const [alertSettings, setAlertSettings] = useState(readAlertSettings);
+  const [alertSettings, setAlertSettings] = useState(() =>
+    readAlertSettings(
+      getUserKey(ALERT_SETTINGS_KEY, localStorage.getItem('token'))
+    )
+  );
   const [upcomingClock, setUpcomingClock] = useState(null);
   const [upcomingDraftMode, setUpcomingDraftMode] = useState(
     upcomingSettings.mode
@@ -93,7 +102,9 @@ function MyApp() {
   const popupTimeout = useRef(null);
   const [popupTaskId, setPopupTaskId] = useState(null);
 
-  const [savedColorTheme, setSavedColorTheme] = useState(getColorTheme);
+  const [savedColorTheme, setSavedColorTheme] = useState(() =>
+    getColorTheme(getUserKey(THEME_STORAGE_KEY, localStorage.getItem('token')))
+  );
   const [colorTheme, setColorTheme] = useState(savedColorTheme);
 
   const [isGeneralSettingsOpen, setIsGeneralSettingsOpen] = useState(false);
@@ -109,8 +120,11 @@ function MyApp() {
   }, [colorTheme]);
 
   useEffect(() => {
-    localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(alertSettings));
-  }, [alertSettings]);
+    localStorage.setItem(
+      getUserKey(ALERT_SETTINGS_KEY, token),
+      JSON.stringify(alertSettings)
+    );
+  }, [alertSettings, token]);
 
   useEffect(() => {
     const hasSelectedPeriod =
@@ -129,10 +143,23 @@ function MyApp() {
     };
   }, [upcomingSettings.mode, upcomingSettings.days]);
 
+  const loadUserSettings = useCallback((userToken) => {
+    const theme = getColorTheme(getUserKey(THEME_STORAGE_KEY, userToken));
+    setSavedColorTheme(theme);
+    setColorTheme(theme);
+    setAlertSettings(
+      readAlertSettings(getUserKey(ALERT_SETTINGS_KEY, userToken))
+    );
+    setUpcomingSettings(
+      getUpcomingSettings(getUserKey(UPCOMING_SETTINGS_KEY, userToken))
+    );
+  }, []);
+
   function saveToken(newToken) {
     localStorage.setItem('token', newToken);
     tokenRef.current = newToken;
     setToken(newToken);
+    loadUserSettings(newToken);
   }
 
   const [message, setMessage] = useState('');
@@ -329,9 +356,13 @@ function MyApp() {
       setEditingListId(null);
       expiredDeadlineRequests.current.clear();
 
+      setDueTaskQueue([]);
+      expiredDeadlineAlerts.current.clear();
+      loadUserSettings(INVALID_TOKEN);
+
       setMessage(reason);
     },
-    [dismissPopup]
+    [dismissPopup, loadUserSettings]
   );
 
   const authFetch = useCallback(
@@ -936,7 +967,10 @@ function MyApp() {
           ? Number(upcomingDraftDays)
           : upcomingSettings.days,
     };
-    localStorage.setItem(UPCOMING_SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(
+      getUserKey(UPCOMING_SETTINGS_KEY, token),
+      JSON.stringify(settings)
+    );
     if (settings.mode === 'period') {
       setUpcomingClock(Date.now());
     }
@@ -945,7 +979,7 @@ function MyApp() {
   }
 
   function applyTheme() {
-    localStorage.setItem(THEME_STORAGE_KEY, colorTheme);
+    localStorage.setItem(getUserKey(THEME_STORAGE_KEY, token), colorTheme);
     setSavedColorTheme(colorTheme);
     setIsGeneralSettingsOpen(false);
   }

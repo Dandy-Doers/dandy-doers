@@ -29,10 +29,10 @@ function isValidAlert(alert) {
   );
 }
 
-export function readAlertSettings() {
+export function readAlertSettings(storageKey = ALERT_SETTINGS_KEY) {
   try {
     const storedSettings = JSON.parse(
-      localStorage.getItem(ALERT_SETTINGS_KEY) ?? 'null'
+      localStorage.getItem(storageKey) ?? 'null'
     );
     return {
       taskDeadline: isValidAlert(storedSettings?.taskDeadline)
