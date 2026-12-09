@@ -18,6 +18,10 @@ import {
 } from './AlertSounds';
 import { THEMES, THEME_STORAGE_KEY, getColorTheme } from './Themes';
 
+//Deployment imports
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
 
@@ -152,7 +156,7 @@ function MyApp() {
   );
 
   function loginUser(creds) {
-    return fetch(`http://localhost:8000/login`, {
+    return fetch(`${API_BASE_URL}/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -172,7 +176,7 @@ function MyApp() {
   }
 
   function signupUser(creds) {
-    return fetch(`http://localhost:8000/signup`, {
+    return fetch(`${API_BASE_URL}/signup`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -208,7 +212,7 @@ function MyApp() {
     setIsCreatingList(true);
     setListCreateError('');
     try {
-      const response = await authFetch('http://localhost:8000/lists', {
+      const response = await authFetch(`${API_BASE_URL}/lists`, {
         method: 'POST',
         headers: addAuthHeader({
           'Content-Type': 'application/json',
@@ -243,7 +247,7 @@ function MyApp() {
     setListDeleteError('');
     try {
       const response = await authFetch(
-        `http://localhost:8000/lists/${currentList._id}`,
+        `${API_BASE_URL}/lists/${currentList._id}`,
         { method: 'DELETE', headers: addAuthHeader() }
       );
       if (response.status !== 204) {
@@ -361,7 +365,7 @@ function MyApp() {
 
     async function loadTasks() {
       try {
-        const response = await authFetch('http://localhost:8000/tasks');
+        const response = await authFetch(`${API_BASE_URL}/tasks`);
 
         if (!response.ok) {
           throw new Error(`Unable to load tasks (${response.status}).`);
@@ -385,7 +389,7 @@ function MyApp() {
 
     async function loadLists() {
       try {
-        const response = await authFetch('http://localhost:8000/lists');
+        const response = await authFetch(`${API_BASE_URL}/lists`);
 
         if (!response.ok) {
           throw new Error(`Unable to load lists (${response.status}).`);
@@ -414,7 +418,7 @@ function MyApp() {
   }, [token, authFetch]);
 
   function postTask(job) {
-    const promise = authFetch('http://localhost:8000/tasks', {
+    const promise = authFetch(`${API_BASE_URL}/tasks`, {
       method: 'POST',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -427,7 +431,7 @@ function MyApp() {
   function archiveTask(id) {
     // archives a task with the given id
     console.log('Archive clicked:', id); // for debugging purposes, remove later
-    const promise = authFetch(`http://localhost:8000/tasks/${id}/archive`, {
+    const promise = authFetch(`${API_BASE_URL}/tasks/${id}/archive`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -463,7 +467,7 @@ function MyApp() {
   function deleteTask(id) {
     // deletes a task with the given id
     console.log('Delete clicked:', id); // for debugging purposes, remove later
-    const promise = authFetch(`http://localhost:8000/tasks/${id}/delete`, {
+    const promise = authFetch(`${API_BASE_URL}/tasks/${id}/delete`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -504,7 +508,7 @@ function MyApp() {
     // restores an archived task with the given id
     console.log('Restore clicked:', id); // for debugging purposes, remove later
     const promise = authFetch(
-      `http://localhost:8000/tasks/${id}/restore-archived`,
+      `${API_BASE_URL}/tasks/${id}/restore-archived`,
       {
         method: 'PUT',
         headers: addAuthHeader({
@@ -538,7 +542,7 @@ function MyApp() {
     // restores an deleted task with the given id
     console.log('Restore deleted clicked:', id); // for debugging purposes, remove later
     const promise = authFetch(
-      `http://localhost:8000/tasks/${id}/restore-deleted`,
+      `${API_BASE_URL}/tasks/${id}/restore-deleted`,
       {
         method: 'PUT',
         headers: addAuthHeader({
@@ -578,7 +582,7 @@ function MyApp() {
   async function setTaskCompleted(id, completed) {
     try {
       const response = await authFetch(
-        `http://localhost:8000/tasks/${id}/complete`,
+        `${API_BASE_URL}/tasks/${id}/complete`,
         {
           method: 'PUT',
           headers: {
@@ -610,7 +614,7 @@ function MyApp() {
 
   function removeOneTask(id) {
     // removes a task with the given id
-    const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
+    const promise = authFetch(`${API_BASE_URL}/tasks/${id}`, {
       method: 'DELETE',
       headers: addAuthHeader(),
     });
@@ -637,7 +641,7 @@ function MyApp() {
   ///
   function updateOneTask(id, newEdit) {
     // updates a task's name for given id
-    const promise = authFetch(`http://localhost:8000/tasks/${id}`, {
+    const promise = authFetch(`${API_BASE_URL}/tasks/${id}`, {
       method: 'PUT',
       headers: addAuthHeader({
         'Content-type': 'application/json',
@@ -674,7 +678,7 @@ function MyApp() {
   async function updateTaskDetails(id, updatedFields) {
     const { deadline, repeat, ...taskFields } = updatedFields;
     try {
-      const response = await authFetch(`http://localhost:8000/tasks/${id}`, {
+      const response = await authFetch(`${API_BASE_URL}/tasks/${id}`, {
         method: 'PUT',
         headers: addAuthHeader({
           'Content-type': 'application/json',
@@ -688,7 +692,7 @@ function MyApp() {
       let updatedTask = await response.json();
       if (Object.hasOwn(updatedFields, 'deadline')) {
         const deadlineResponse = await authFetch(
-          `http://localhost:8000/tasks/${id}/deadline`,
+          `${API_BASE_URL}/tasks/${id}/deadline`,
           {
             method: 'PUT',
             headers: addAuthHeader({
@@ -707,7 +711,7 @@ function MyApp() {
 
       if (Object.hasOwn(updatedFields, 'repeat')) {
         const repeatResponse = await fetch(
-          `http://localhost:8000/tasks/${id}/repeat`,
+          `${API_BASE_URL}/tasks/${id}/repeat`,
           {
             method: 'PUT',
             headers: addAuthHeader({
@@ -771,7 +775,7 @@ function MyApp() {
         );
 
         const response = await authFetch(
-          `http://localhost:8000/tasks/${id}/deadline/advance`,
+          `${API_BASE_URL}/tasks/${id}/deadline/advance`,
           {
             method: 'PUT',
             headers: addAuthHeader({
@@ -805,7 +809,7 @@ function MyApp() {
       }
 
       const response = await authFetch(
-        `http://localhost:8000/tasks/${id}/deadline`,
+        `${API_BASE_URL}/tasks/${id}/deadline`,
         {
           method: 'PUT',
           headers: addAuthHeader({
@@ -843,7 +847,7 @@ function MyApp() {
 
     setListRenameError('');
     try {
-      const response = await authFetch(`http://localhost:8000/lists/${id}`, {
+      const response = await authFetch(`${API_BASE_URL}/lists/${id}`, {
         method: 'PUT',
         headers: addAuthHeader({
           'Content-Type': 'application/json',
@@ -891,7 +895,7 @@ function MyApp() {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/lists/${targetListId}/move-tasks`,
+        `${API_BASE_URL}/lists/${targetListId}/move-tasks`,
         {
           method: 'PUT',
           headers: addAuthHeader({
@@ -1028,7 +1032,7 @@ function MyApp() {
 
     try {
       const response = await authFetch(
-        `http://localhost:8000/lists/${currentList._id}/reorder-tasks`,
+        `${API_BASE_URL}/lists/${currentList._id}/reorder-tasks`,
         {
           method: 'PUT',
           headers: addAuthHeader({
