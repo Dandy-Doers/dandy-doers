@@ -34,7 +34,10 @@ jest.unstable_mockModule('./list-services.js', () => ({
 
 jest.unstable_mockModule('./auth.js', () => ({
   registerUser: (req, res) => res.sendStatus(201),
-  authenticateUser: (req, res, next) => next(),
+  authenticateUser: (req, res, next) => {
+    req.userId = 'user-1';
+    next();
+  },
   loginUser: (req, res) => res.sendStatus(200),
 }));
 
@@ -206,8 +209,11 @@ describe('POST /tasks', () => {
       .post('/tasks')
       .send({ name: 'Write tests', listId });
 
-    expect(findListById).toHaveBeenCalledWith(listId);
-    expect(addTask).toHaveBeenCalledWith({ name: 'Write tests', listId });
+    expect(findListById).toHaveBeenCalledWith('user-1', listId);
+    expect(addTask).toHaveBeenCalledWith('user-1', {
+      name: 'Write tests',
+      listId,
+    });
     expect(response.status).toBe(201);
     expect(response.body).toEqual(task);
     expect(response.body.createdAt).toBe(task.createdAt);
@@ -243,7 +249,7 @@ describe('POST /tasks', () => {
       .post('/tasks')
       .send({ name: 'Write tests', listId });
 
-    expect(findListById).toHaveBeenCalledWith(listId);
+    expect(findListById).toHaveBeenCalledWith('user-1', listId);
     expect(addTask).not.toHaveBeenCalled();
     expect(response.status).toBe(400);
     expect(response.text).toBe('The specified list does not exist.');
@@ -272,6 +278,24 @@ describe('POST /tasks', () => {
       'Could not add task to task list.'
     );
   });
+
+  it('uses user ID from token not the request body', async () => {
+    findListById.mockResolvedValueOnce({ _id: listId });
+    addTask.mockResolvedValueOnce({
+      _id: 'task-1',
+      name: 'Write tests',
+      listId,
+    });
+
+    await request(app)
+      .post('/tasks')
+      .send({ name: 'Write tests', listId, userId: 'someone-else' });
+
+    expect(addTask).toHaveBeenCalledWith('user-1', {
+      name: 'Write tests',
+      listId,
+    });
+  });
 });
 
 describe('DELETE /tasks/:id', () => {
@@ -283,7 +307,7 @@ describe('DELETE /tasks/:id', () => {
 
     const response = await request(app).delete('/tasks/task-1');
 
-    expect(permanentlyDeleteTask).toHaveBeenCalledWith('task-1');
+    expect(permanentlyDeleteTask).toHaveBeenCalledWith('user-1', 'task-1');
     expect(response.status).toBe(204);
   });
 
@@ -292,7 +316,10 @@ describe('DELETE /tasks/:id', () => {
 
     const response = await request(app).delete('/tasks/missing-task');
 
-    expect(permanentlyDeleteTask).toHaveBeenCalledWith('missing-task');
+    expect(permanentlyDeleteTask).toHaveBeenCalledWith(
+      'user-1',
+      'missing-task'
+    );
     expect(response.status).toBe(404);
     expect(response.text).toBe('Task not found. Cannot delete.');
   });
@@ -322,7 +349,10 @@ describe('PUT /lists//reorder-tasks', () => {
       .put('/lists/list-1/reorder-tasks')
       .send({ taskIds: ['task-2', 'task-1'] });
 
-    expect(reorderTasks).toHaveBeenCalledWith('list-1', ['task-2', 'task-1']);
+    expect(reorderTasks).toHaveBeenCalledWith('user-1', 'list-1', [
+      'task-2',
+      'task-1',
+    ]);
     expect(response.status).toBe(200);
     expect(response.body).toEqual(reorderedTasks);
   });
@@ -377,7 +407,7 @@ describe('PUT /tasks/:id', () => {
       .put('/tasks/task-1')
       .send({ name: 'Updated task' });
 
-    expect(updateTask).toHaveBeenCalledWith('task-1', {
+    expect(updateTask).toHaveBeenCalledWith('user-1', 'task-1', {
       name: 'Updated task',
     });
     expect(response.status).toBe(200);
@@ -391,7 +421,7 @@ describe('PUT /tasks/:id', () => {
       .put('/tasks/missing-task')
       .send({ name: 'Updated task' });
 
-    expect(updateTask).toHaveBeenCalledWith('missing-task', {
+    expect(updateTask).toHaveBeenCalledWith('user-1', 'missing-task', {
       name: 'Updated task',
     });
     expect(response.status).toBe(404);
@@ -420,7 +450,11 @@ describe('PUT /tasks/:id/deadline', () => {
       .put('/tasks/task-1/deadline')
       .send({ deadline });
 
-    expect(updateDeadline).toHaveBeenCalledWith('task-1', new Date(deadline));
+    expect(updateDeadline).toHaveBeenCalledWith(
+      'user-1',
+      'task-1',
+      new Date(deadline)
+    );
     expect(response.status).toBe(200);
     expect(response.body).toEqual(updatedTask);
   });
@@ -432,7 +466,7 @@ describe('PUT /tasks/:id/deadline', () => {
       .put('/tasks/task-1/deadline')
       .send({ deadline: null });
 
-    expect(updateDeadline).toHaveBeenCalledWith('task-1', null);
+    expect(updateDeadline).toHaveBeenCalledWith('user-1', 'task-1', null);
     expect(response.status).toBe(200);
     expect(response.body.deadline).toBeNull();
   });
@@ -503,7 +537,7 @@ describe('PUT /tasks/:id/repeat', () => {
       .put('/tasks/task-1/repeat')
       .send({ repeat: 'weekly' });
 
-    expect(updateRepeat).toHaveBeenCalledWith('task-1', 'weekly');
+    expect(updateRepeat).toHaveBeenCalledWith('user-1', 'task-1', 'weekly');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(updatedTask);
   });
@@ -560,6 +594,7 @@ describe('PUT /tasks/:id/deadline/advance', () => {
       .send({ deadline, expectedDeadline, expectedRepeat: 'daily' });
 
     expect(advanceDeadline).toHaveBeenCalledWith(
+      'user-1',
       'task-1',
       new Date(expectedDeadline),
       'daily',
@@ -671,7 +706,7 @@ describe('PUT /tasks/:id/archive', () => {
 
     const response = await request(app).put('/tasks/task-1/archive');
 
-    expect(archiveTask).toHaveBeenCalledWith('task-1');
+    expect(archiveTask).toHaveBeenCalledWith('user-1', 'task-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(archivedTask);
   });
@@ -681,7 +716,7 @@ describe('PUT /tasks/:id/archive', () => {
 
     const response = await request(app).put('/tasks/missing-task/archive');
 
-    expect(archiveTask).toHaveBeenCalledWith('missing-task');
+    expect(archiveTask).toHaveBeenCalledWith('user-1', 'missing-task');
     expect(response.status).toBe(404);
     expect(response.text).toBe('Task not found. Cannot update.');
   });
@@ -709,7 +744,7 @@ describe('PUT /tasks/:id/restore-archived', () => {
 
     const response = await request(app).put('/tasks/task-1/restore-archived');
 
-    expect(restoreArchivedTask).toHaveBeenCalledWith('task-1');
+    expect(restoreArchivedTask).toHaveBeenCalledWith('user-1', 'task-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(restoredTask);
   });
@@ -721,7 +756,7 @@ describe('PUT /tasks/:id/restore-archived', () => {
       '/tasks/missing-task/restore-archived'
     );
 
-    expect(restoreArchivedTask).toHaveBeenCalledWith('missing-task');
+    expect(restoreArchivedTask).toHaveBeenCalledWith('user-1', 'missing-task');
     expect(response.status).toBe(404);
     expect(response.text).toBe('Resource not found. Cannot update.');
   });
@@ -749,7 +784,7 @@ describe('PUT /tasks/:id/restore-deleted', () => {
 
     const response = await request(app).put('/tasks/task-1/restore-deleted');
 
-    expect(restoreDeletedTask).toHaveBeenCalledWith('task-1');
+    expect(restoreDeletedTask).toHaveBeenCalledWith('user-1', 'task-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(restoredTask);
   });
@@ -761,7 +796,7 @@ describe('PUT /tasks/:id/restore-deleted', () => {
       '/tasks/missing-task/restore-deleted'
     );
 
-    expect(restoreDeletedTask).toHaveBeenCalledWith('missing-task');
+    expect(restoreDeletedTask).toHaveBeenCalledWith('user-1', 'missing-task');
     expect(response.status).toBe(404);
     expect(response.text).toBe('Resource not found. Cannot update.');
   });
@@ -789,7 +824,7 @@ describe('PUT /tasks/:id/delete', () => {
 
     const response = await request(app).put('/tasks/task-1/delete');
 
-    expect(deleteTask).toHaveBeenCalledWith('task-1');
+    expect(deleteTask).toHaveBeenCalledWith('user-1', 'task-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(deletedTask);
   });
@@ -799,7 +834,7 @@ describe('PUT /tasks/:id/delete', () => {
 
     const response = await request(app).put('/tasks/missing-task/delete');
 
-    expect(deleteTask).toHaveBeenCalledWith('missing-task');
+    expect(deleteTask).toHaveBeenCalledWith('user-1', 'missing-task');
     expect(response.status).toBe(404);
     expect(response.text).toBe('Resource not found. Cannot update.');
   });
@@ -822,7 +857,7 @@ describe('DELETE /lists/:id', () => {
 
     const response = await request(app).delete('/lists/list-1');
 
-    expect(deleteList).toHaveBeenCalledWith('list-1');
+    expect(deleteList).toHaveBeenCalledWith('user-1', 'list-1');
     expect(response.status).toBe(204);
   });
 
@@ -831,7 +866,7 @@ describe('DELETE /lists/:id', () => {
 
     const response = await request(app).delete('/lists/missing-list');
 
-    expect(deleteList).toHaveBeenCalledWith('missing-list');
+    expect(deleteList).toHaveBeenCalledWith('user-1', 'missing-list');
     expect(response.status).toBe(404);
     expect(response.text).toBe('List not found. Cannot delete.');
   });
@@ -857,7 +892,7 @@ describe('PUT /lists/:id', () => {
       .put('/lists/list-1')
       .send({ name: 'Personal' });
 
-    expect(updateListName).toHaveBeenCalledWith('list-1', {
+    expect(updateListName).toHaveBeenCalledWith('user-1', 'list-1', {
       name: 'Personal',
     });
     expect(response.status).toBe(200);
@@ -871,7 +906,7 @@ describe('PUT /lists/:id', () => {
       .put('/lists/missing-list')
       .send({ name: 'Personal' });
 
-    expect(updateListName).toHaveBeenCalledWith('missing-list', {
+    expect(updateListName).toHaveBeenCalledWith('user-1', 'missing-list', {
       name: 'Personal',
     });
     expect(response.status).toBe(404);
@@ -921,7 +956,7 @@ describe('POST /lists', () => {
 
     const response = await request(app).post('/lists').send({ name: 'Work' });
 
-    expect(addList).toHaveBeenCalledWith({ name: 'Work' });
+    expect(addList).toHaveBeenCalledWith('user-1', { name: 'Work' });
     expect(response.status).toBe(201);
     expect(response.body).toEqual(list);
   });
@@ -956,7 +991,7 @@ describe('POST /lists', () => {
       'Could not add list: ',
       'Could not add list.'
     );
-    expect(addList).toHaveBeenCalledWith({ name: 'Work' });
+    expect(addList).toHaveBeenCalledWith('user-1', { name: 'Work' });
   });
 });
 
@@ -967,7 +1002,7 @@ describe('GET /lists/:id', () => {
 
     const response = await request(app).get('/lists/list-1');
 
-    expect(findListById).toHaveBeenCalledWith('list-1');
+    expect(findListById).toHaveBeenCalledWith('user-1', 'list-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(list);
   });
@@ -977,7 +1012,7 @@ describe('GET /lists/:id', () => {
 
     const response = await request(app).get('/lists/missing-list');
 
-    expect(findListById).toHaveBeenCalledWith('missing-list');
+    expect(findListById).toHaveBeenCalledWith('user-1', 'missing-list');
     expect(response.status).toBe(404);
   });
 
@@ -1068,7 +1103,7 @@ describe('GET /tasks/:id', () => {
 
     const response = await request(app).get('/tasks/task-1');
 
-    expect(findTaskById).toHaveBeenCalledWith('task-1');
+    expect(findTaskById).toHaveBeenCalledWith('user-1', 'task-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(task);
   });
@@ -1078,7 +1113,7 @@ describe('GET /tasks/:id', () => {
 
     const response = await request(app).get('/tasks/missing-task');
 
-    expect(findTaskById).toHaveBeenCalledWith('missing-task');
+    expect(findTaskById).toHaveBeenCalledWith('user-1', 'missing-task');
     expect(response.status).toBe(404);
   });
 
@@ -1114,8 +1149,8 @@ describe('/tasks/:id/move', () => {
       .patch('/tasks/task-1/move')
       .send({ listId: 'list-1' });
 
-    expect(findListById).toHaveBeenCalledWith('list-1');
-    expect(updateTaskListId).toHaveBeenCalledWith('task-1', 'list-1');
+    expect(findListById).toHaveBeenCalledWith('user-1', 'list-1');
+    expect(updateTaskListId).toHaveBeenCalledWith('user-1', 'task-1', 'list-1');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(task);
   });
@@ -1126,7 +1161,7 @@ describe('/tasks/:id/move', () => {
       .patch('/tasks/task-1/move')
       .send({ listId: 'missing-list' });
 
-    expect(findListById).toHaveBeenCalledWith('missing-list');
+    expect(findListById).toHaveBeenCalledWith('user-1', 'missing-list');
     expect(updateTaskListId).not.toHaveBeenCalled();
     expect(response.status).toBe(404);
     expect(response.text).toBe('List not found.');
@@ -1144,8 +1179,12 @@ describe('/tasks/:id/move', () => {
       .patch('/tasks/missing-task/move')
       .send({ listId: 'list-1' });
 
-    expect(findListById).toHaveBeenCalledWith('list-1');
-    expect(updateTaskListId).toHaveBeenCalledWith('missing-task', 'list-1');
+    expect(findListById).toHaveBeenCalledWith('user-1', 'list-1');
+    expect(updateTaskListId).toHaveBeenCalledWith(
+      'user-1',
+      'missing-task',
+      'list-1'
+    );
     expect(response.status).toBe(404);
     expect(response.text).toBe('Task not found. Cannot move.');
   });
@@ -1196,7 +1235,7 @@ describe('PUT /lists/:id/move-tasks', () => {
       .put('/lists/list-2/move-tasks')
       .send({ taskId: 'task-1' });
 
-    expect(moveTasks).toHaveBeenCalledWith('task-1', 'list-2');
+    expect(moveTasks).toHaveBeenCalledWith('user-1', 'task-1', 'list-2');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(movedTask);
   });
@@ -1226,7 +1265,7 @@ describe('PUT /lists/:id/move-tasks', () => {
       .put('/lists/list-2/move-tasks')
       .send({ taskId: 'missing-task' });
 
-    expect(moveTasks).toHaveBeenCalledWith('missing-task', 'list-2');
+    expect(moveTasks).toHaveBeenCalledWith('user-1', 'missing-task', 'list-2');
     expect(response.status).toBe(404);
     expect(response.text).toBe('Task or destination list not found.');
   });
