@@ -15,7 +15,7 @@ function addList(userId, list) {
 }
 
 function updateListName(userId, id, updatedName) {
-  return findLListById(userId, id).then((list) => {
+  return findListById(userId, id).then((list) => {
     if (!list) return null;
     list.name = updatedName.name;
     return list.save();

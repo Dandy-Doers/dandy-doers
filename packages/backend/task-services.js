@@ -217,7 +217,7 @@ function permanentlyDeleteTask(userId, id) {
   return taskModel.findOneAndDelete({ _id: id, userId, deleted: true });
 }
 
-function getArchivedTasks() {
+function getArchivedTasks(userId) {
   return taskModel.find({ userId, archived: true });
 }
 
