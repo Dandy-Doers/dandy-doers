@@ -2,10 +2,10 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from './user.js';
 
-function generateAccessToken(username) {
+function generateAccessToken(user) {
   return new Promise((resolve, reject) => {
     jwt.sign(
-      { username: username },
+      { userId: user._id.toString(), username: user.username },
       process.env.TOKEN_SECRET,
       { expiresIn: '1d' },
       (error, token) => {
@@ -40,7 +40,7 @@ export function registerUser(req, res) {
         .genSalt(10)
         .then((salt) => bcrypt.hash(pwd, salt))
         .then((hashedPassword) => new User({ username, hashedPassword }).save())
-        .then(() => generateAccessToken(username))
+        .then((user) => generateAccessToken(user))
         .then((token) => res.status(201).send({ token: token }));
     })
     .catch((error) => {
@@ -58,10 +58,11 @@ export function authenticateUser(req, res, next) {
     res.status(401).end();
   } else {
     jwt.verify(token, process.env.TOKEN_SECRET, (error, decoded) => {
-      if (decoded) {
+      if (decoded?.userId) {
+        req.userId = decoded.userId;
         next();
       } else {
-        console.log('JWT error:', error);
+        console.log('JWT error:', error ?? 'Token has no userId');
         res.status(401).end();
       }
     });
@@ -86,7 +87,7 @@ export function loginUser(req, res) {
           res.status(401).send('Unauthorized');
           return null;
         }
-        return generateAccessToken(username).then((token) =>
+        return generateAccessToken(user).then((token) =>
           res.status(200).send({ token: token })
         );
       });

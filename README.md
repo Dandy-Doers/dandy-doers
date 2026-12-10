@@ -26,6 +26,7 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 - Pomodoro timer for focus time.
 - Customize website color scheme using preset themes.
 - Access the website without downloading an app.
+- Log in to your own account with unique lists, tasks, and settings that are private from other users.
 
 ## Tech Stack
 

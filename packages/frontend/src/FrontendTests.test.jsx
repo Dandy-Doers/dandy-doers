@@ -37,6 +37,7 @@ import {
   readAlertSettings,
   playAlertSound,
 } from './AlertSounds';
+import { getUserKey } from './UserSettings';
 
 const list = { _id: 'list-1', name: 'School' };
 const activeTask = {
@@ -8021,5 +8022,14 @@ describe('general settings theme selection', () => {
       THEME_IDS.FOREST_SAGE
     );
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(THEME_IDS.FOREST_SAGE);
+  });
+
+  it('gives each user a different theme storage key', () => {
+    const makeToken = (userId) =>
+      `header.${btoa(JSON.stringify({ userId }))}.signature`;
+
+    expect(getUserKey(THEME_STORAGE_KEY, makeToken('user-a'))).not.toBe(
+      getUserKey(THEME_STORAGE_KEY, makeToken('user-b'))
+    );
   });
 });

@@ -58,7 +58,7 @@ app.get('/', (req, res) => {
 
 app.get('/tasks', (req, res) => {
   // sends list of tasks, filtered by a query if given one
-  getTasks(req.query.name)
+  getTasks(req.userId, req.query.name)
     .then((tasks) => res.status(200).json(tasks))
     .catch((error) => {
       console.error('Unable to retrieve tasks: ', error);
@@ -68,7 +68,7 @@ app.get('/tasks', (req, res) => {
 
 app.get('/lists', (req, res) => {
   // gets all lists
-  getLists()
+  getLists(req.userId)
     .then((lists) => res.status(200).json(lists))
     .catch((error) => {
       console.error('Unable to retrieve task lists: ', error);
@@ -77,7 +77,7 @@ app.get('/lists', (req, res) => {
 });
 
 app.get('/tasks/archived', (req, res) => {
-  getArchivedTasks()
+  getArchivedTasks(req.userId)
     .then((task) => (task ? res.status(200).json(task) : res.sendStatus(404)))
     .catch((error) => {
       console.error('Unable to retrieve archived tasks: ', error);
@@ -86,7 +86,7 @@ app.get('/tasks/archived', (req, res) => {
 });
 
 app.get('/tasks/deleted', (req, res) => {
-  getDeletedTasks()
+  getDeletedTasks(req.userId)
     .then((task) => (task ? res.status(200).json(task) : res.sendStatus(404)))
     .catch((error) => {
       console.error('Unable to retrieve deleted tasks: ', error);
@@ -97,7 +97,7 @@ app.get('/tasks/deleted', (req, res) => {
 app.get('/tasks/:id', (req, res) => {
   // /tasks/idValue
   // direct endpoint for resource
-  findTaskById(req.params.id)
+  findTaskById(req.userId, req.params.id)
     .then((task) => (task ? res.status(200).json(task) : res.sendStatus(404)))
     .catch((error) => {
       console.error('Task not found: ', error);
@@ -106,7 +106,7 @@ app.get('/tasks/:id', (req, res) => {
 });
 
 app.get('/lists/:id', (req, res) => {
-  findListById(req.params.id)
+  findListById(req.userId, req.params.id)
     .then((list) => (list ? res.status(200).json(list) : res.sendStatus(404)))
     .catch((error) => {
       console.error('List not found', error);
@@ -127,13 +127,13 @@ app.post('/tasks', (req, res) => {
     return res.status(400).send('Task name and a valid listId are required.');
   }
 
-  findListById(listId)
+  findListById(req.userId, listId)
     .then((list) => {
       if (!list) {
         res.status(400).send('The specified list does not exist.');
         return null;
       }
-      return addTask({ name, listId: list._id });
+      return addTask(req.userId, { name, listId: list._id });
     })
     .then((task) => {
       if (task) res.status(201).json(task);
@@ -151,7 +151,7 @@ app.post('/lists', (req, res) => {
     return res.status(400).send('A non-empty list name is required.');
   }
 
-  addList({ name })
+  addList(req.userId, { name })
     .then((list) => res.status(201).json(list))
     .catch((error) => {
       console.error('Could not add list: ', error);
@@ -162,7 +162,7 @@ app.post('/lists', (req, res) => {
 ////////// DELETE //////////
 
 app.delete('/tasks/:id', (req, res) => {
-  permanentlyDeleteTask(req.params.id)
+  permanentlyDeleteTask(req.userId, req.params.id)
     .then((task) =>
       task
         ? res.sendStatus(204)
@@ -175,7 +175,7 @@ app.delete('/tasks/:id', (req, res) => {
 });
 
 app.delete('/lists/:id', (req, res) => {
-  deleteList(req.params.id)
+  deleteList(req.userId, req.params.id)
     .then((list) =>
       list
         ? res.sendStatus(204)
@@ -199,7 +199,7 @@ app.put('/lists/:id/reorder-tasks', (req, res) => {
   }
 
   // Save the new task order
-  reorderTasks(listId, taskIds)
+  reorderTasks(req.userId, listId, taskIds)
     .then((tasks) => res.status(200).json(tasks))
     .catch((error) => {
       console.error('Could not reorder tasks:', error);
@@ -217,7 +217,7 @@ app.put('/lists/:id/move-tasks', (req, res) => {
   }
 
   // Move the task to the new list
-  moveTasks(taskId, newListId)
+  moveTasks(req.userId, taskId, newListId)
     .then((task) => {
       if (!task) {
         return res.status(404).send('Task or destination list not found.');
@@ -233,7 +233,7 @@ app.put('/lists/:id/move-tasks', (req, res) => {
 
 app.put('/lists/:id', (req, res) => {
   // updates list name with a given list id and list name
-  updateListName(req.params.id, req.body)
+  updateListName(req.userId, req.params.id, req.body)
     .then((list) =>
       list
         ? res.status(200).json(list)
@@ -248,7 +248,7 @@ app.put('/lists/:id', (req, res) => {
 app.put('/tasks/:id/archive', (req, res) => {
   // curl -X PUT http://localhost:8000/tasks/abc123
   // archives a task's name by id
-  archiveTask(req.params.id)
+  archiveTask(req.userId, req.params.id)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -263,7 +263,7 @@ app.put('/tasks/:id/archive', (req, res) => {
 app.put('/tasks/:id/delete', (req, res) => {
   // curl -X PUT http://localhost:8000/tasks/abc123
   // delete a task's name by id
-  deleteTask(req.params.id)
+  deleteTask(req.userId, req.params.id)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -278,7 +278,7 @@ app.put('/tasks/:id/delete', (req, res) => {
 app.put('/tasks/:id/restore-archived', (req, res) => {
   // curl -X PUT http://localhost:8000/tasks/abc123
   // restores an archived task's name by id
-  restoreArchivedTask(req.params.id)
+  restoreArchivedTask(req.userId, req.params.id)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -293,7 +293,7 @@ app.put('/tasks/:id/restore-archived', (req, res) => {
 app.put('/tasks/:id/restore-deleted', (req, res) => {
   // curl -X PUT http://localhost:8000/tasks/abc123
   // restores an deleted task's name by id
-  restoreDeletedTask(req.params.id)
+  restoreDeletedTask(req.userId, req.params.id)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -311,7 +311,7 @@ app.put('/tasks/:id/complete', (req, res) => {
     return res.status(400).send('Completed must be true or false.');
   }
 
-  setTaskCompleted(req.params.id, completed)
+  setTaskCompleted(req.userId, req.params.id, completed)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -326,7 +326,7 @@ app.put('/tasks/:id/complete', (req, res) => {
 });
 app.put('/tasks/:id', (req, res) => {
   // Updates a task's name using its ID
-  updateTask(req.params.id, req.body)
+  updateTask(req.userId, req.params.id, req.body)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -356,7 +356,7 @@ app.put('/tasks/:id/deadline', (req, res) => {
     }
   }
 
-  updateDeadline(req.params.id, deadlineDate)
+  updateDeadline(req.userId, req.params.id, deadlineDate)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -374,7 +374,7 @@ app.put('/tasks/:id/repeat', (req, res) => {
     return res.status(400).send('Repeat must be never, daily, or weekly.');
   }
 
-  updateRepeat(req.params.id, repeat)
+  updateRepeat(req.userId, req.params.id, repeat)
     .then((task) =>
       task
         ? res.status(200).json(task)
@@ -413,6 +413,7 @@ app.put('/tasks/:id/deadline/advance', (req, res) => {
   }
 
   advanceDeadline(
+    req.userId,
     req.params.id,
     expectedDeadlineDate,
     expectedRepeat,
@@ -432,13 +433,13 @@ app.put('/tasks/:id/deadline/advance', (req, res) => {
 ////////// PATCH //////////
 app.patch('/tasks/:id/move', (req, res) => {
   // Check that destination list ID exists.
-  findListById(req.body.listId)
+  findListById(req.userId, req.body.listId)
     .then((list) => {
       if (!list) {
         return res.status(404).send('List not found.');
       }
       // Move a task to new list using its ID and listId
-      updateTaskListId(req.params.id, req.body.listId)
+      updateTaskListId(req.userId, req.params.id, req.body.listId)
         .then((task) =>
           task
             ? res.status(200).json(task)

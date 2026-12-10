@@ -20,6 +20,12 @@ const TaskSchema = new mongoose.Schema(
       ref: 'List',
       required: true,
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
     archived: {
       type: Boolean,
       default: false,

@@ -7,6 +7,7 @@
 - Include additional context/background about Dandy Doers.
 - Add list of non-goals/out of scope functionality.
 - Include user stories as product requirements and update technical (non-functional) requirements.
+- Add unique user data ownership - each user's lists, tasks, and other settings are private and no longer universal.
 
 ## Front Matter
 
@@ -14,7 +15,7 @@
 - Authors: Hannah Bratten, Annalise Buonya, Laura Zhu, Meher Virk
 - Team: Dandy Doers
 - Created on: October 23rd, 2026
-- Last updated: Decemeber 7th, 2026
+- Last updated: December 9th, 2026
 - Project Repository (Link to your GH repo): [Dandy Doers Project Repository](https://github.com/Dandy-Doers/dandy-doers)
 
 ## Product Vision and Scope
@@ -25,7 +26,7 @@ Dandy Doers is a web-based to-do list application. This document describes its c
 
 ### Summary of Existing Functionality
 
-Users can create, rename, and delete to-do lists, and create, edit, and reorder their tasks. Tasks can be archived, restored, moved to a deleted section, or permanently deleted. Users can search for tasks by name. The frontend uses HTTP requests to access task and list data stored in MongoDB.
+Users can create, rename, and delete to-do lists, and create, edit, and reorder their tasks. Tasks can be archived, restored, moved to a deleted section, or permanently deleted. Users can search for tasks by name. The frontend uses HTTP requests to access task and list data stored in MongoDB. Users can pick their own color themes, set alerts for tasks, and use a study timer. Each user has their own account, and every list and task belongs to the user who created it, so users only see their own data.
 
 ### Context and Background
 
@@ -66,6 +67,8 @@ These trade-offs shaped our team’s goals of customizability and convenience. W
 9. The application shall allow users to customize their normal and pomodoro timer preferences and preserve those changes.
 10. The application shall allow users to drag and drop tasks to another valid list.
 11. Deleting a list shall also delete its associated tasks so that no orphaned tasks remain.
+12. The application shall show each signed-in user only their own lists and tasks.
+13. The application shall store theme, alert, and upcoming preferences separately for each user, so switching accounts does not apply another user's settings.
 
 ### Technical Requirements
 
@@ -113,7 +116,7 @@ The Dandy Doer use case diagram illustrates the Dandy Doer User and the Clock in
 
 ### Data Schema / Model
 
-Dandy Doer stores user accounts, task lists, and tasks in MongoDB. Each account has a unique username and a password hash. Each task belongs to a list and stores its content (i.e name), position, schedule(i.e deadline), and status (archived, deleted).
+Dandy Doer stores user accounts, task lists, and tasks in MongoDB. Each account has a unique username and a password hash. Every task list and task also stores the ID of the user who owns it, and the backend only returns or changes data that belongs to the signed-in user. Each task belongs to a list and stores its content (i.e name), position, schedule(i.e deadline), and status (archived, deleted).
 
 Entity sets:
 
@@ -125,11 +128,13 @@ Entity sets:
 - Task List
   - _id
   - name
+  - userId
 
 - Task
   - _id
   - name
   - listId
+  - userId
   - notes
   - tags
   - position
@@ -144,12 +149,12 @@ Relationship sets:
 
 - Task list contains Task
   - One-to-many relationship. A list can contain zero or more tasks, and each task belongs to exactly one list
-- User owns Task list
-  - One-to-many relationship. A user can own zero or more lists, and each list has one owner.
+- User owns Task list and Task
+  - One-to-many relationship. A user can own zero or more lists and tasks, and each list and task has one owner.
 
 ## Scope and Prerequisites
 
-This specification covers the task and list features in the current application. It does not define requirements for user accounts, authentication, or sharing.
+This specification covers the task and list features in the current application including user accounts, authentication, and per-user data ownership. It does not define requirements for sharing lists or tasks between users.
 
 ### Local Development Prerequisites:
 
