@@ -19,8 +19,7 @@ import {
 import { THEMES, THEME_STORAGE_KEY, getColorTheme } from './Themes';
 
 //Deployment imports
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 const INVALID_TOKEN = 'Invalid token';
 const UPCOMING_SETTINGS_KEY = 'upcomingTaskSettings';
@@ -507,16 +506,13 @@ function MyApp() {
   function restoreArchivedTask(id) {
     // restores an archived task with the given id
     console.log('Restore clicked:', id); // for debugging purposes, remove later
-    const promise = authFetch(
-      `${API_BASE_URL}/tasks/${id}/restore-archived`,
-      {
-        method: 'PUT',
-        headers: addAuthHeader({
-          'Content-type': 'application/json',
-        }),
-        body: JSON.stringify({ archived: false }),
-      }
-    );
+    const promise = authFetch(`${API_BASE_URL}/tasks/${id}/restore-archived`, {
+      method: 'PUT',
+      headers: addAuthHeader({
+        'Content-type': 'application/json',
+      }),
+      body: JSON.stringify({ archived: false }),
+    });
 
     promise
       .then((response) => {
@@ -541,16 +537,13 @@ function MyApp() {
   function restoreDeletedTask(id) {
     // restores an deleted task with the given id
     console.log('Restore deleted clicked:', id); // for debugging purposes, remove later
-    const promise = authFetch(
-      `${API_BASE_URL}/tasks/${id}/restore-deleted`,
-      {
-        method: 'PUT',
-        headers: addAuthHeader({
-          'Content-type': 'application/json',
-        }),
-        body: JSON.stringify({ deleted: false }),
-      }
-    );
+    const promise = authFetch(`${API_BASE_URL}/tasks/${id}/restore-deleted`, {
+      method: 'PUT',
+      headers: addAuthHeader({
+        'Content-type': 'application/json',
+      }),
+      body: JSON.stringify({ deleted: false }),
+    });
 
     promise
       .then((response) => {
@@ -581,16 +574,13 @@ function MyApp() {
 
   async function setTaskCompleted(id, completed) {
     try {
-      const response = await authFetch(
-        `${API_BASE_URL}/tasks/${id}/complete`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-type': 'application/json',
-          },
-          body: JSON.stringify({ completed }),
-        }
-      );
+      const response = await authFetch(`${API_BASE_URL}/tasks/${id}/complete`, {
+        method: 'PUT',
+        headers: {
+          'Content-type': 'application/json',
+        },
+        body: JSON.stringify({ completed }),
+      });
       if (response.status !== 200) {
         throw new Error(`Unable to update task (${response.status}).`);
       }
@@ -808,16 +798,13 @@ function MyApp() {
         return;
       }
 
-      const response = await authFetch(
-        `${API_BASE_URL}/tasks/${id}/deadline`,
-        {
-          method: 'PUT',
-          headers: addAuthHeader({
-            'Content-Type': 'application/json',
-          }),
-          body: JSON.stringify({ deadline: null }),
-        }
-      );
+      const response = await authFetch(`${API_BASE_URL}/tasks/${id}/deadline`, {
+        method: 'PUT',
+        headers: addAuthHeader({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ deadline: null }),
+      });
       if (response.status !== 200) {
         throw new Error(
           `Unable to clear expired task deadline (${response.status}).`

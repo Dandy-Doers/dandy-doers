@@ -155,7 +155,7 @@
   --bulk-select-actions-background: #343f54;
   --bulk-select-count-text-color: #f3f6fc;
 
-   --bulk-toggle-button-border-color: 1px solid #b7a3d0;
+  --bulk-toggle-button-border-color: 1px solid #b7a3d0;
   --bulk-toggle-button-background: #1d1b2d;
   --bulk-toggle-button-text-color: #e4d5ff;
 
@@ -392,5 +392,4 @@
   --task-completed-button-is-completed-background: #c4a7e7;
 
   --task-completed-button-outline-focus: 2px solid #e4d5ff;
-
 }

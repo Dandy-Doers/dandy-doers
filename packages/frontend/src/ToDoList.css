@@ -2017,7 +2017,7 @@ input.search-bar {
 .bulk-toggle-button[aria-pressed='true']:hover,
 .bulk-toggle-button[aria-pressed='true']:focus,
 .bulk-toggle-button[aria-pressed='true']:active {
-  border-color: var(-bulk-toggle-button-border-color-pressed);
+  border-color: var(--bulk-toggle-button-border-color-pressed);
   background: var(--bulk-toggle-button-background-pressed);
   color: var(--bulk-toggle-button-text-color-pressed);
 }

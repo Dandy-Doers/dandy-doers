@@ -4275,9 +4275,8 @@ describe('taskDetails', () => {
       deadline: '2000-01-01T00:00:00.000Z',
     };
     const { routes, fetchMock } = installApi({ tasks: [expiredTask] });
-    routes.set(
-      'PUT http://localhost:8000/tasks/task-1/deadline',
-      async () => jsonResponse(expiredTask, 500)
+    routes.set('PUT http://localhost:8000/tasks/task-1/deadline', async () =>
+      jsonResponse(expiredTask, 500)
     );
 
     try {
