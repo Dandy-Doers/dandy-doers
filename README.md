@@ -33,8 +33,17 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 - Frontend: React and Vite
 - Backend: Node.js and Express
 - Database: MongoDB
+- Deployment: Vercel
 - Testing: Vitest (frontend) and Jest (backend)
 - Formatting and linting: Prettier and ESLint
+
+## General User Access
+
+1. Go to this link in your browser: [Link text](https://dandy-doers-frontend.vercel.app/)
+
+2. Login using previously used credentials, or sign up with new ones
+
+3. Start Doing!
 
 ## Dev Setup
 
