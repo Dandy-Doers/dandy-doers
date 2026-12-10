@@ -375,4 +375,7 @@
   --task-completed-button-is-completed-background: #bccbd3;
 
   --task-completed-button-outline-focus: 2px solid #005a9c;
+
+  /*STRIKETHROUGH THEME*/
+  --strikethrough-background-color: black;
 }
