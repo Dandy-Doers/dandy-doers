@@ -29,6 +29,7 @@ const taskId = '507f1f77bcf86cd799439011';
 const taskId2 = '507f1f77bcf86cd799439012';
 const taskName = 'Write unit tests';
 const listId = '507f191e810c19729de860ea';
+const userId = '507f1f77bcf86cd799439010';
 const sampleTask = {
   _id: taskId,
   name: taskName,
@@ -94,6 +95,7 @@ describe('reorderTasks', () => {
   it('rejects when the submitted IDs do not represent every task in the list', async () => {
     mockingoose(Task).toReturn((query) => {
       expect(query.getQuery()).toEqual({
+        userId,
         listId: listId,
         archived: false,
         deleted: false,
@@ -101,7 +103,7 @@ describe('reorderTasks', () => {
       return [sampleTask, sampleTask2];
     }, 'find');
 
-    await expect(reorderTasks(listId, [taskId])).rejects.toThrow(
+    await expect(reorderTasks(userId, listId, [taskId])).rejects.toThrow(
       'Task IDs must represent every task in the list exactly once.'
     );
   });
@@ -113,7 +115,7 @@ describe('reorderTasks', () => {
       .spyOn(Task, 'bulkWrite')
       .mockResolvedValue({ acknowledged: true });
 
-    await reorderTasks(listId, [taskId2, taskId]);
+    await reorderTasks(userId, listId, [taskId2, taskId]);
 
     expect(bulkWriteSpy).toHaveBeenCalledTimes(1);
 
@@ -123,14 +125,14 @@ describe('reorderTasks', () => {
 
     expect(operations[0]).toEqual({
       updateOne: {
-        filter: { _id: taskId2, listId },
+        filter: { _id: taskId2, listId, userId },
         update: { $set: { position: 0 } },
       },
     });
 
     expect(operations[1]).toEqual({
       updateOne: {
-        filter: { _id: taskId, listId },
+        filter: { _id: taskId, listId, userId },
         update: { $set: { position: 1 } },
       },
     });
@@ -170,6 +172,7 @@ describe('moveTasks', () => {
         expect(filter._id.$ne.toString()).toBe(taskId);
         expect(filter.archived).toBe(false);
         expect(filter.deleted).toBe(false);
+        expect(String(filter.userId)).toBe(userId);
 
         return [remainingTask];
       }
@@ -177,6 +180,7 @@ describe('moveTasks', () => {
       if (String(filter.listId) === destinationListId) {
         expect(filter.archived).toBe(false);
         expect(filter.deleted).toBe(false);
+        expect(String(filter.userId)).toBe(userId);
 
         return [destinationTaskWithPosition];
       }
@@ -192,7 +196,7 @@ describe('moveTasks', () => {
     // Mock saving the moved task
     mockingoose(Task).toReturn(movedTask, 'save');
 
-    const task = await moveTasks(taskId, destinationListId);
+    const task = await moveTasks(userId, taskId, destinationListId);
 
     // Check the moved task's list ID and position
     expect(task.listId.toString()).toBe(destinationListId);
@@ -210,6 +214,8 @@ describe('moveTasks', () => {
 
     expect(String(operations[0].updateOne.filter.listId)).toBe(listId);
 
+    expect(String(operations[0].updateOne.filter.userId)).toBe(userId);
+
     expect(operations[0].updateOne.update).toEqual({
       $set: { position: 0 },
     });
@@ -218,7 +224,7 @@ describe('moveTasks', () => {
   it('returns null when the task does not exist', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await moveTasks(taskId, destinationListId);
+    const task = await moveTasks(userId, taskId, destinationListId);
 
     expect(task).toBeNull();
   });
@@ -227,7 +233,7 @@ describe('moveTasks', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(List).toReturn(null, 'findOne');
 
-    const task = await moveTasks(taskId, destinationListId);
+    const task = await moveTasks(userId, taskId, destinationListId);
 
     expect(task).toBeNull();
   });
@@ -243,7 +249,7 @@ describe('moveTasks', () => {
 
     const saveSpy = jest.spyOn(Task.prototype, 'save');
 
-    const task = await moveTasks(taskId, listId);
+    const task = await moveTasks(userId, taskId, listId);
 
     expect(task._id.toString()).toBe(taskId);
     expect(task.listId.toString()).toBe(listId);
@@ -276,7 +282,7 @@ describe('moveTasks', () => {
 
     mockingoose(Task).toReturn(movedTask, 'save');
 
-    const task = await moveTasks(taskId, destinationListId);
+    const task = await moveTasks(userId, taskId, destinationListId);
 
     expect(task.listId.toString()).toBe(destinationListId);
     expect(task.position).toBe(0);
@@ -285,7 +291,7 @@ describe('moveTasks', () => {
   it('propagates an error when looking up the task fails', async () => {
     mockingoose(Task).toReturn(new Error('Move task lookup failed'), 'findOne');
 
-    await expect(moveTasks(taskId, destinationListId)).rejects.toThrow(
+    await expect(moveTasks(userId, taskId, destinationListId)).rejects.toThrow(
       'Move task lookup failed'
     );
   });
@@ -298,7 +304,7 @@ describe('moveTasks', () => {
       'findOne'
     );
 
-    await expect(moveTasks(taskId, destinationListId)).rejects.toThrow(
+    await expect(moveTasks(userId, taskId, destinationListId)).rejects.toThrow(
       'Destination list lookup failed'
     );
   });
@@ -307,11 +313,11 @@ describe('moveTasks', () => {
 describe('getTasks', () => {
   it('returns all tasks when no name is provided', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({});
+      expect(query.getQuery()).toEqual({ userId });
       return [sampleTask];
     }, 'find');
 
-    const tasks = await getTasks();
+    const tasks = await getTasks(userId);
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0].name).toBe(taskName);
@@ -319,33 +325,33 @@ describe('getTasks', () => {
 
   it('returns an empty array when no tasks exist', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({});
+      expect(query.getQuery()).toEqual({ userId });
       return [];
     }, 'find');
 
-    const tasks = await getTasks();
+    const tasks = await getTasks(userId);
 
     expect(tasks).toEqual([]);
   });
 
   it('returns all tasks when the name is empty', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({});
+      expect(query.getQuery()).toEqual({ userId });
       return [];
     }, 'find');
 
-    const tasks = await getTasks('');
+    const tasks = await getTasks(userId, '');
 
     expect(tasks).toEqual([]);
   });
 
   it('returns tasks matching the provided name', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ name: taskName });
+      expect(query.getQuery()).toEqual({ name: taskName, userId });
       return [sampleTask];
     }, 'find');
 
-    const tasks = await getTasks(taskName);
+    const tasks = await getTasks(userId, taskName);
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0].name).toBe(taskName);
@@ -353,11 +359,11 @@ describe('getTasks', () => {
 
   it('returns an empty array when no tasks match the provided name', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ name: 'Missing task' });
+      expect(query.getQuery()).toEqual({ name: 'Missing task', userId });
       return [];
     }, 'find');
 
-    const tasks = await getTasks('Missing task');
+    const tasks = await getTasks(userId, 'Missing task');
 
     expect(tasks).toEqual([]);
   });
@@ -365,13 +371,15 @@ describe('getTasks', () => {
   it('propagates an error when retrieving all tasks fails', async () => {
     mockingoose(Task).toReturn(new Error('Task query failed'), 'find');
 
-    await expect(getTasks()).rejects.toThrow('Task query failed');
+    await expect(getTasks(userId)).rejects.toThrow('Task query failed');
   });
 
   it('propagates an error when searching tasks fails', async () => {
     mockingoose(Task).toReturn(new Error('Task search failed'), 'find');
 
-    await expect(getTasks(taskName)).rejects.toThrow('Task search failed');
+    await expect(getTasks(userId, taskName)).rejects.toThrow(
+      'Task search failed'
+    );
   });
 });
 
@@ -379,10 +387,11 @@ describe('findTaskById', () => {
   it('returns the task with the given ID', async () => {
     mockingoose(Task).toReturn((query) => {
       expect(query.getQuery()._id.toString()).toBe(taskId);
+      expect(String(query.getQuery().userId)).toBe(userId);
       return sampleTask;
     }, 'findOne');
 
-    const task = await findTaskById(taskId);
+    const task = await findTaskById(userId, taskId);
 
     expect(task).not.toBeNull();
     expect(task.name).toBe(taskName);
@@ -392,7 +401,7 @@ describe('findTaskById', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await findTaskById(taskId);
+    const task = await findTaskById(userId, taskId);
 
     expect(task).toBeNull();
   });
@@ -400,18 +409,20 @@ describe('findTaskById', () => {
   it('propagates an error when the task query fails', async () => {
     mockingoose(Task).toReturn(new Error('Task lookup failed'), 'findOne');
 
-    await expect(findTaskById(taskId)).rejects.toThrow('Task lookup failed');
+    await expect(findTaskById(userId, taskId)).rejects.toThrow(
+      'Task lookup failed'
+    );
   });
 });
 
 describe('findTaskByName', () => {
   it('returns tasks with the given name', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ name: taskName });
+      expect(query.getQuery()).toEqual({ name: taskName, userId });
       return [sampleTask];
     }, 'find');
 
-    const tasks = await findTaskByName(taskName);
+    const tasks = await findTaskByName(userId, taskName);
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0].name).toBe(taskName);
@@ -421,11 +432,11 @@ describe('findTaskByName', () => {
     const missingTaskName = 'Missing task';
 
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ name: missingTaskName });
+      expect(query.getQuery()).toEqual({ name: missingTaskName, userId });
       return [];
     }, 'find');
 
-    const tasks = await findTaskByName(missingTaskName);
+    const tasks = await findTaskByName(userId, missingTaskName);
 
     expect(tasks).toEqual([]);
   });
@@ -433,7 +444,7 @@ describe('findTaskByName', () => {
   it('propagates an error when the name query fails', async () => {
     mockingoose(Task).toReturn(new Error('Task name query failed'), 'find');
 
-    await expect(findTaskByName(taskName)).rejects.toThrow(
+    await expect(findTaskByName(userId, taskName)).rejects.toThrow(
       'Task name query failed'
     );
   });
@@ -443,7 +454,7 @@ describe('addTask', () => {
   it('saves a task with its list ID', async () => {
     mockingoose(Task).toReturn(sampleTask, 'save');
 
-    const task = await addTask({
+    const task = await addTask(userId, {
       name: taskName,
       listId,
     });
@@ -457,11 +468,25 @@ describe('addTask', () => {
     mockingoose(Task).toReturn(new Error('Save failed'), 'save');
 
     await expect(
-      addTask({
+      addTask(userId, {
         name: taskName,
         listId,
       })
     ).rejects.toThrow('Save failed');
+  });
+
+  it('sets the owner from userId, ignores any userId in the task', async () => {
+    jest.spyOn(Task.prototype, 'save').mockImplementation(function () {
+      return Promise.resolve(this);
+    });
+
+    const task = await addTask(userId, {
+      name: taskName,
+      listId,
+      userId: '507f1f77bcf86cd799439012',
+    });
+
+    expect(String(task.userId)).toBe(userId);
   });
 });
 
@@ -476,7 +501,7 @@ describe('updateTask', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(updatedTask, 'save');
 
-    const task = await updateTask(taskId, { notes: updatedNotes });
+    const task = await updateTask(userId, taskId, { notes: updatedNotes });
 
     expect(task.notes).toBe(updatedNotes);
     expect(task._id.toString()).toBe(taskId);
@@ -488,7 +513,9 @@ describe('updateTask', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(updatedTask, 'save');
 
-    const task = await updateTask(taskId, { tags: ['school', 'urgent'] });
+    const task = await updateTask(userId, taskId, {
+      tags: ['school', 'urgent'],
+    });
 
     expect(Array.from(task.tags)).toEqual(['school', 'urgent']);
   });
@@ -496,7 +523,7 @@ describe('updateTask', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await updateTask(taskId, {
+    const task = await updateTask(userId, taskId, {
       name: 'Updated task name',
     });
 
@@ -508,7 +535,7 @@ describe('updateTask', () => {
     mockingoose(Task).toReturn(new Error('Update save failed'), 'save');
 
     await expect(
-      updateTask(taskId, { name: 'Updated task name' })
+      updateTask(userId, taskId, { name: 'Updated task name' })
     ).rejects.toThrow('Update save failed');
   });
 
@@ -516,7 +543,7 @@ describe('updateTask', () => {
     mockingoose(Task).toReturn(new Error('Update lookup failed'), 'findOne');
 
     await expect(
-      updateTask(taskId, { name: 'Updated task name' })
+      updateTask(userId, taskId, { name: 'Updated task name' })
     ).rejects.toThrow('Update lookup failed');
   });
 });
@@ -527,7 +554,7 @@ describe('updateRepeat', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(updatedTask, 'save');
 
-    const task = await updateRepeat(taskId, 'daily');
+    const task = await updateRepeat(userId, taskId, 'daily');
 
     expect(task.repeat).toBe('daily');
   });
@@ -535,7 +562,7 @@ describe('updateRepeat', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    await expect(updateRepeat(taskId, 'weekly')).resolves.toBeNull();
+    await expect(updateRepeat(userId, taskId, 'weekly')).resolves.toBeNull();
   });
 });
 
@@ -546,7 +573,7 @@ describe('updateDeadline', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(updatedTask, 'save');
 
-    const task = await updateDeadline(taskId, deadline);
+    const task = await updateDeadline(userId, taskId, deadline);
 
     expect(task.deadline).toEqual(deadline);
     expect(task._id.toString()).toBe(taskId);
@@ -555,19 +582,19 @@ describe('updateDeadline', () => {
   it('returns null when the task does not exist', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    await expect(updateDeadline(taskId, null)).resolves.toBeNull();
+    await expect(updateDeadline(userId, taskId, null)).resolves.toBeNull();
   });
 
   it('propagates errors while looking up or saving the task', async () => {
     mockingoose(Task).toReturn(new Error('Deadline lookup failed'), 'findOne');
-    await expect(updateDeadline(taskId, null)).rejects.toThrow(
+    await expect(updateDeadline(userId, taskId, null)).rejects.toThrow(
       'Deadline lookup failed'
     );
 
     mockingoose(Task).reset();
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(new Error('Deadline save failed'), 'save');
-    await expect(updateDeadline(taskId, null)).rejects.toThrow(
+    await expect(updateDeadline(userId, taskId, null)).rejects.toThrow(
       'Deadline save failed'
     );
   });
@@ -581,6 +608,7 @@ describe('advanceDeadline', () => {
     mockingoose(Task).toReturn((query) => {
       expect(query.getQuery()).toEqual({
         _id: taskId,
+        userId,
         deadline: expectedDeadline,
         repeat: 'daily',
       });
@@ -589,6 +617,7 @@ describe('advanceDeadline', () => {
     }, 'findOneAndUpdate');
 
     const task = await advanceDeadline(
+      userId,
       taskId,
       expectedDeadline,
       'daily',
@@ -607,6 +636,7 @@ describe('deleteTask', () => {
     };
     mockingoose(Task).toReturn((query) => {
       expect(query.getQuery()._id.toString()).toBe(taskId);
+      expect(String(query.getQuery().userId)).toBe(userId);
       return taskWithDeadline;
     }, 'findOne');
     mockingoose(Task).toReturn(
@@ -614,7 +644,7 @@ describe('deleteTask', () => {
       'save'
     );
 
-    const task = await deleteTask(taskId);
+    const task = await deleteTask(userId, taskId);
 
     expect(task.deleted).toBe(true);
     expect(task.deadline).toBeNull();
@@ -634,12 +664,13 @@ describe('deleteTask', () => {
 
     mockingoose(Task).toReturn((query) => {
       const queryId = query.getQuery()._id.toString();
+      expect(String(query.getQuery().userId)).toBe(userId);
       expect(queryId).toBe(taskId);
       return tasksWithSameName.find((task) => task._id === queryId);
     }, 'findOne');
     mockingoose(Task).toReturn(sampleDeletedTask, 'save');
 
-    const deletedTask = await deleteTask(taskId);
+    const deletedTask = await deleteTask(userId, taskId);
 
     expect(deletedTask.deleted).toBe(true);
     expect(deletedTask._id.toString()).toBe(taskId);
@@ -650,7 +681,7 @@ describe('deleteTask', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await deleteTask(taskId);
+    const task = await deleteTask(userId, taskId);
 
     expect(task).toBeNull();
   });
@@ -659,13 +690,17 @@ describe('deleteTask', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(new Error('Delete save failed'), 'save');
 
-    await expect(deleteTask(taskId)).rejects.toThrow('Delete save failed');
+    await expect(deleteTask(userId, taskId)).rejects.toThrow(
+      'Delete save failed'
+    );
   });
 
   it('propagates an error when looking up the task to delete fails', async () => {
     mockingoose(Task).toReturn(new Error('Delete lookup failed'), 'findOne');
 
-    await expect(deleteTask(taskId)).rejects.toThrow('Delete lookup failed');
+    await expect(deleteTask(userId, taskId)).rejects.toThrow(
+      'Delete lookup failed'
+    );
   });
 });
 
@@ -675,10 +710,11 @@ describe('permanentlyDeleteTask', () => {
       const filter = query.getQuery();
       expect(filter._id.toString()).toBe(taskId);
       expect(filter.deleted).toBe(true);
+      expect(String(filter.userId)).toBe(userId);
       return sampleDeletedTask;
     }, 'findOneAndDelete');
 
-    const task = await permanentlyDeleteTask(taskId);
+    const task = await permanentlyDeleteTask(userId, taskId);
 
     expect(task._id.toString()).toBe(taskId);
     expect(task.name).toBe(taskName);
@@ -688,7 +724,7 @@ describe('permanentlyDeleteTask', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOneAndDelete');
 
-    await expect(permanentlyDeleteTask(taskId)).resolves.toBeNull();
+    await expect(permanentlyDeleteTask(userId, taskId)).resolves.toBeNull();
   });
 
   it('does not permanently delete a task unless it is already deleted', async () => {
@@ -697,7 +733,7 @@ describe('permanentlyDeleteTask', () => {
       return null;
     }, 'findOneAndDelete');
 
-    await expect(permanentlyDeleteTask(taskId)).resolves.toBeNull();
+    await expect(permanentlyDeleteTask(userId, taskId)).resolves.toBeNull();
   });
 
   it('propagates an error when permanent deletion fails', async () => {
@@ -706,7 +742,7 @@ describe('permanentlyDeleteTask', () => {
       'findOneAndDelete'
     );
 
-    await expect(permanentlyDeleteTask(taskId)).rejects.toThrow(
+    await expect(permanentlyDeleteTask(userId, taskId)).rejects.toThrow(
       'Permanent deletion failed'
     );
   });
@@ -724,7 +760,7 @@ describe('archiveTask', () => {
       'save'
     );
 
-    const task = await archiveTask(taskId);
+    const task = await archiveTask(userId, taskId);
 
     expect(task.archived).toBe(true);
     expect(task.deadline).toBeNull();
@@ -735,7 +771,7 @@ describe('archiveTask', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await archiveTask(taskId);
+    const task = await archiveTask(userId, taskId);
 
     expect(task).toBeNull();
   });
@@ -744,24 +780,28 @@ describe('archiveTask', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(new Error('Archive save failed'), 'save');
 
-    await expect(archiveTask(taskId)).rejects.toThrow('Archive save failed');
+    await expect(archiveTask(userId, taskId)).rejects.toThrow(
+      'Archive save failed'
+    );
   });
 
   it('propagates an error when looking up the task to archive fails', async () => {
     mockingoose(Task).toReturn(new Error('Archive lookup failed'), 'findOne');
 
-    await expect(archiveTask(taskId)).rejects.toThrow('Archive lookup failed');
+    await expect(archiveTask(userId, taskId)).rejects.toThrow(
+      'Archive lookup failed'
+    );
   });
 });
 
 describe('getArchivedTasks', () => {
   it('returns tasks marked as archived', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ archived: true });
+      expect(query.getQuery()).toEqual({ userId, archived: true });
       return [sampleArchivedTask];
     }, 'find');
 
-    const tasks = await getArchivedTasks();
+    const tasks = await getArchivedTasks(userId);
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0].name).toBe(taskName);
@@ -770,11 +810,11 @@ describe('getArchivedTasks', () => {
 
   it('returns an empty array when there are no archived tasks', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ archived: true });
+      expect(query.getQuery()).toEqual({ userId, archived: true });
       return [];
     }, 'find');
 
-    const tasks = await getArchivedTasks();
+    const tasks = await getArchivedTasks(userId);
 
     expect(tasks).toEqual([]);
   });
@@ -782,7 +822,7 @@ describe('getArchivedTasks', () => {
   it('propagates an error when retrieving archived tasks fails', async () => {
     mockingoose(Task).toReturn(new Error('Archived task query failed'), 'find');
 
-    await expect(getArchivedTasks()).rejects.toThrow(
+    await expect(getArchivedTasks(userId)).rejects.toThrow(
       'Archived task query failed'
     );
   });
@@ -793,7 +833,7 @@ describe('restoreArchivedTask', () => {
     mockingoose(Task).toReturn(sampleArchivedTask, 'findOne');
     mockingoose(Task).toReturn(sampleTask, 'save');
 
-    const task = await restoreArchivedTask(taskId);
+    const task = await restoreArchivedTask(userId, taskId);
 
     expect(task.archived).toBe(false);
     expect(task._id.toString()).toBe(taskId);
@@ -803,7 +843,7 @@ describe('restoreArchivedTask', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await restoreArchivedTask(taskId);
+    const task = await restoreArchivedTask(userId, taskId);
 
     expect(task).toBeNull();
   });
@@ -812,7 +852,7 @@ describe('restoreArchivedTask', () => {
     mockingoose(Task).toReturn(sampleArchivedTask, 'findOne');
     mockingoose(Task).toReturn(new Error('Restore save failed'), 'save');
 
-    await expect(restoreArchivedTask(taskId)).rejects.toThrow(
+    await expect(restoreArchivedTask(userId, taskId)).rejects.toThrow(
       'Restore save failed'
     );
   });
@@ -820,7 +860,7 @@ describe('restoreArchivedTask', () => {
   it('propagates an error when looking up the task to restore fails', async () => {
     mockingoose(Task).toReturn(new Error('Restore lookup failed'), 'findOne');
 
-    await expect(restoreArchivedTask(taskId)).rejects.toThrow(
+    await expect(restoreArchivedTask(userId, taskId)).rejects.toThrow(
       'Restore lookup failed'
     );
   });
@@ -829,11 +869,11 @@ describe('restoreArchivedTask', () => {
 describe('getDeletedTasks', () => {
   it('returns tasks marked as deleted', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ deleted: true });
+      expect(query.getQuery()).toEqual({ userId, deleted: true });
       return [sampleDeletedTask];
     }, 'find');
 
-    const tasks = await getDeletedTasks();
+    const tasks = await getDeletedTasks(userId);
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0].name).toBe(taskName);
@@ -842,11 +882,11 @@ describe('getDeletedTasks', () => {
 
   it('returns an empty array when there are no deleted tasks', async () => {
     mockingoose(Task).toReturn((query) => {
-      expect(query.getQuery()).toEqual({ deleted: true });
+      expect(query.getQuery()).toEqual({ userId, deleted: true });
       return [];
     }, 'find');
 
-    const tasks = await getDeletedTasks();
+    const tasks = await getDeletedTasks(userId);
 
     expect(tasks).toEqual([]);
   });
@@ -854,7 +894,7 @@ describe('getDeletedTasks', () => {
   it('propagates an error when retrieving deleted tasks fails', async () => {
     mockingoose(Task).toReturn(new Error('Deleted task query failed'), 'find');
 
-    await expect(getDeletedTasks()).rejects.toThrow(
+    await expect(getDeletedTasks(userId)).rejects.toThrow(
       'Deleted task query failed'
     );
   });
@@ -865,7 +905,7 @@ describe('restoreDeletedTask', () => {
     mockingoose(Task).toReturn(sampleDeletedTask, 'findOne');
     mockingoose(Task).toReturn(sampleTask, 'save');
 
-    const task = await restoreDeletedTask(taskId);
+    const task = await restoreDeletedTask(userId, taskId);
 
     expect(task.deleted).toBe(false);
     expect(task._id.toString()).toBe(taskId);
@@ -875,7 +915,7 @@ describe('restoreDeletedTask', () => {
   it('returns null when no task matches the given ID', async () => {
     mockingoose(Task).toReturn(null, 'findOne');
 
-    const task = await restoreDeletedTask(taskId);
+    const task = await restoreDeletedTask(userId, taskId);
 
     expect(task).toBeNull();
   });
@@ -887,7 +927,7 @@ describe('restoreDeletedTask', () => {
       'save'
     );
 
-    await expect(restoreDeletedTask(taskId)).rejects.toThrow(
+    await expect(restoreDeletedTask(userId, taskId)).rejects.toThrow(
       'Deleted task restore failed'
     );
   });
@@ -898,7 +938,7 @@ describe('restoreDeletedTask', () => {
       'findOne'
     );
 
-    await expect(restoreDeletedTask(taskId)).rejects.toThrow(
+    await expect(restoreDeletedTask(userId, taskId)).rejects.toThrow(
       'Deleted task lookup failed'
     );
   });
@@ -915,7 +955,7 @@ describe('updateTaskListId', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(updatedTask, 'save');
 
-    const task = await updateTaskListId(taskId, destinationListId);
+    const task = await updateTaskListId(userId, taskId, destinationListId);
 
     expect(task.listId.toString()).toBe(destinationListId);
     expect(task._id.toString()).toBe(taskId);
@@ -927,7 +967,7 @@ describe('updateTaskListId', () => {
     mockingoose(Task).toReturn(null, 'findOne');
     mockingoose(Task).toReturn(null, 'save');
 
-    const task = await updateTaskListId(taskId, destinationListId);
+    const task = await updateTaskListId(userId, taskId, destinationListId);
 
     expect(save).not.toHaveBeenCalled();
     expect(task).toBeNull();
@@ -939,9 +979,9 @@ describe('updateTaskListId', () => {
     mockingoose(Task).toReturn(sampleTask, 'findOne');
     mockingoose(Task).toReturn(new Error('Update list id failed'), 'save');
 
-    await expect(updateTaskListId(taskId, destinationListId)).rejects.toThrow(
-      'Update list id failed'
-    );
+    await expect(
+      updateTaskListId(userId, taskId, destinationListId)
+    ).rejects.toThrow('Update list id failed');
   });
 
   it('propagates an error when looking up the task fails', async () => {
@@ -949,9 +989,9 @@ describe('updateTaskListId', () => {
 
     mockingoose(Task).toReturn(new Error('Update lookup failed'), 'findOne');
 
-    await expect(updateTaskListId(taskId, destinationListId)).rejects.toThrow(
-      'Update lookup failed'
-    );
+    await expect(
+      updateTaskListId(userId, taskId, destinationListId)
+    ).rejects.toThrow('Update lookup failed');
   });
 });
 

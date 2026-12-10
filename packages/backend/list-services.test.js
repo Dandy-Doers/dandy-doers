@@ -14,6 +14,7 @@ import {
 const listId = '507f1f77bcf86cd799439011';
 const listName = 'My Tasks';
 const sampleList = { _id: listId, name: listName };
+const userId = 'abcf1f77bcf86cd799439011';
 
 afterEach(() => {
   mockingoose.resetAll();
@@ -23,11 +24,11 @@ afterEach(() => {
 describe('getLists', () => {
   it('returns all lists', async () => {
     mockingoose(List).toReturn((query) => {
-      expect(query.getQuery()).toEqual({});
+      expect(query.getQuery().userId.toString()).toBe(userId);
       return [sampleList];
     }, 'find');
 
-    const lists = await getLists();
+    const lists = await getLists(userId);
 
     expect(lists).toHaveLength(1);
     expect(lists[0].name).toBe(listName);
@@ -37,13 +38,13 @@ describe('getLists', () => {
   it('returns an empty array when no lists exist', async () => {
     mockingoose(List).toReturn([], 'find');
 
-    await expect(getLists()).resolves.toEqual([]);
+    await expect(getLists(userId)).resolves.toEqual([]);
   });
 
   it('propagates an error when retrieving lists fails', async () => {
     mockingoose(List).toReturn(new Error('List query failed'), 'find');
 
-    await expect(getLists()).rejects.toThrow('List query failed');
+    await expect(getLists(userId)).rejects.toThrow('List query failed');
   });
 });
 
@@ -51,10 +52,11 @@ describe('findListById', () => {
   it('returns the list with the given ID', async () => {
     mockingoose(List).toReturn((query) => {
       expect(query.getQuery()._id.toString()).toBe(listId);
+      expect(query.getQuery().userId.toString()).toBe(userId);
       return sampleList;
     }, 'findOne');
 
-    const list = await findListById(listId);
+    const list = await findListById(userId, listId);
 
     expect(list).not.toBeNull();
     expect(list.name).toBe(listName);
@@ -64,13 +66,15 @@ describe('findListById', () => {
   it('returns null when no list matches the given ID', async () => {
     mockingoose(List).toReturn(null, 'findOne');
 
-    await expect(findListById(listId)).resolves.toBeNull();
+    await expect(findListById(userId, listId)).resolves.toBeNull();
   });
 
   it('propagates an error when the list lookup fails', async () => {
     mockingoose(List).toReturn(new Error('List lookup failed'), 'findOne');
 
-    await expect(findListById(listId)).rejects.toThrow('List lookup failed');
+    await expect(findListById(userId, listId)).rejects.toThrow(
+      'List lookup failed'
+    );
   });
 });
 
@@ -78,7 +82,7 @@ describe('addList', () => {
   it('saves and returns a list', async () => {
     mockingoose(List).toReturn(sampleList, 'save');
 
-    const list = await addList({ name: listName });
+    const list = await addList(userId, { name: listName });
 
     expect(list.name).toBe(listName);
     expect(list._id.toString()).toBe(listId);
@@ -87,7 +91,7 @@ describe('addList', () => {
   it('propagates an error when saving a list fails', async () => {
     mockingoose(List).toReturn(new Error('List save failed'), 'save');
 
-    await expect(addList({ name: listName })).rejects.toThrow(
+    await expect(addList(userId, { name: listName })).rejects.toThrow(
       'List save failed'
     );
   });
@@ -97,7 +101,7 @@ describe('addList', () => {
       return this.validate().then(() => this);
     });
 
-    await expect(addList({})).rejects.toThrow('List validation failed');
+    await expect(addList(userId, {})).rejects.toThrow('List validation failed');
   });
 
   it.each(['', '   '])('rejects a list with name %j', async (name) => {
@@ -105,7 +109,9 @@ describe('addList', () => {
       return this.validate().then(() => this);
     });
 
-    await expect(addList({ name })).rejects.toThrow('List validation failed');
+    await expect(addList(userId, { name })).rejects.toThrow(
+      'List validation failed'
+    );
   });
 });
 
@@ -116,7 +122,7 @@ describe('updateListName', () => {
     mockingoose(List).toReturn(sampleList, 'findOne');
     mockingoose(List).toReturn({ _id: listId, name: updatedName }, 'save');
 
-    const list = await updateListName(listId, { name: updatedName });
+    const list = await updateListName(userId, listId, { name: updatedName });
 
     expect(list.name).toBe(updatedName);
     expect(list._id.toString()).toBe(listId);
@@ -126,25 +132,25 @@ describe('updateListName', () => {
     mockingoose(List).toReturn(null, 'findOne');
 
     await expect(
-      updateListName(listId, { name: updatedName })
+      updateListName(userId, listId, { name: updatedName })
     ).resolves.toBeNull();
   });
 
   it('propagates an error when looking up the list fails', async () => {
     mockingoose(List).toReturn(new Error('List lookup failed'), 'findOne');
 
-    await expect(updateListName(listId, { name: updatedName })).rejects.toThrow(
-      'List lookup failed'
-    );
+    await expect(
+      updateListName(userId, listId, { name: updatedName })
+    ).rejects.toThrow('List lookup failed');
   });
 
   it('propagates an error when saving the updated list fails', async () => {
     mockingoose(List).toReturn(sampleList, 'findOne');
     mockingoose(List).toReturn(new Error('List update failed'), 'save');
 
-    await expect(updateListName(listId, { name: updatedName })).rejects.toThrow(
-      'List update failed'
-    );
+    await expect(
+      updateListName(userId, listId, { name: updatedName })
+    ).rejects.toThrow('List update failed');
   });
 
   it.each(['', '   '])('rejects an updated list name of %j', async (name) => {
@@ -153,7 +159,7 @@ describe('updateListName', () => {
       return this.validate().then(() => this);
     });
 
-    await expect(updateListName(listId, { name })).rejects.toThrow(
+    await expect(updateListName(userId, listId, { name })).rejects.toThrow(
       'List validation failed'
     );
   });
@@ -164,6 +170,7 @@ describe('deleteList', () => {
     mockingoose(List).toReturn(sampleList, 'findOne');
     mockingoose(Task).toReturn((query) => {
       expect(query.getQuery().listId.toString()).toBe(listId);
+      expect(query.getQuery().userId.toString()).toBe(userId);
       return { acknowledged: true, deletedCount: 2 };
     }, 'deleteMany');
     mockingoose(List).toReturn((query) => {
@@ -171,7 +178,7 @@ describe('deleteList', () => {
       return sampleList;
     }, 'findOneAndDelete');
 
-    const deletedList = await deleteList(listId);
+    const deletedList = await deleteList(userId, listId);
 
     expect(deletedList.name).toBe(sampleList.name);
     expect(deletedList._id.toString()).toBe(listId);
@@ -191,6 +198,7 @@ describe('deleteList', () => {
     }, 'findOne');
     mockingoose(Task).toReturn((query) => {
       expect(query.getQuery().listId.toString()).toBe(listId);
+      expect(query.getQuery().userId.toString()).toBe(userId);
       return { acknowledged: true, deletedCount: 1 };
     }, 'deleteMany');
     mockingoose(List).toReturn((query) => {
@@ -198,7 +206,7 @@ describe('deleteList', () => {
       return sampleList;
     }, 'findOneAndDelete');
 
-    const deletedList = await deleteList(listId);
+    const deletedList = await deleteList(userId, listId);
 
     expect(deletedList._id.toString()).toBe(listId);
     expect(sameNameLists.find((list) => list._id === otherListId)).toEqual({
@@ -210,20 +218,24 @@ describe('deleteList', () => {
   it('returns null when no list matches the given ID', async () => {
     mockingoose(List).toReturn(null, 'findOne');
 
-    await expect(deleteList(listId)).resolves.toBeNull();
+    await expect(deleteList(userId, listId)).resolves.toBeNull();
   });
 
   it('propagates an error when looking up the list fails', async () => {
     mockingoose(List).toReturn(new Error('List lookup failed'), 'findOne');
 
-    await expect(deleteList(listId)).rejects.toThrow('List lookup failed');
+    await expect(deleteList(userId, listId)).rejects.toThrow(
+      'List lookup failed'
+    );
   });
 
   it('propagates an error when deleting tasks fails', async () => {
     mockingoose(List).toReturn(sampleList, 'findOne');
     mockingoose(Task).toReturn(new Error('Task deletion failed'), 'deleteMany');
 
-    await expect(deleteList(listId)).rejects.toThrow('Task deletion failed');
+    await expect(deleteList(userId, listId)).rejects.toThrow(
+      'Task deletion failed'
+    );
   });
 
   it('propagates an error when deleting the list fails', async () => {
@@ -237,7 +249,9 @@ describe('deleteList', () => {
       'findOneAndDelete'
     );
 
-    await expect(deleteList(listId)).rejects.toThrow('List deletion failed');
+    await expect(deleteList(userId, listId)).rejects.toThrow(
+      'List deletion failed'
+    );
   });
 
   it('returns null if the list disappears before it is deleted', async () => {
@@ -248,6 +262,6 @@ describe('deleteList', () => {
     );
     mockingoose(List).toReturn(null, 'findOneAndDelete');
 
-    await expect(deleteList(listId)).resolves.toBeNull();
+    await expect(deleteList(userId, listId)).resolves.toBeNull();
   });
 });

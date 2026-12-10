@@ -26,6 +26,7 @@ import {
   getArchivedTasks,
   getDeletedTasks,
   getTasks,
+  moveTasks,
   permanentlyDeleteTask,
   reorderTasks,
   restoreArchivedTask,
@@ -57,21 +58,24 @@ afterAll(async () => {
   await mongoServer.stop();
 });
 
-async function createList(name = 'School') {
-  return addList({ name });
+const userId = new mongoose.Types.ObjectId();
+const otherUserId = new mongoose.Types.ObjectId();
+
+async function createList(name = 'School', owner = userId) {
+  return addList(owner, { name });
 }
 
-async function createTask(listId, fields = {}) {
-  return addTask({ name: 'Homework', listId, ...fields });
+async function createTask(listId, fields = {}, owner = userId) {
+  return addTask(owner, { name: 'Homework', listId, ...fields });
 }
 
 describe('List model and services with MongoDB', () => {
   it('creates lists with trimmed names and retrieves them', async () => {
-    const list = await addList({ name: '  School  ' });
+    const list = await addList(userId, { name: '  School  ' });
 
     expect(list.name).toBe('School');
-    expect((await findListById(list._id)).name).toBe('School');
-    expect(await getLists()).toHaveLength(1);
+    expect((await findListById(userId, list._id)).name).toBe('School');
+    expect(await getLists(userId)).toHaveLength(1);
   });
 
   it('validates required list names', async () => {
@@ -83,30 +87,32 @@ describe('List model and services with MongoDB', () => {
   it('returns null when a list does not exist', async () => {
     const missingId = new mongoose.Types.ObjectId();
 
-    await expect(findListById(missingId)).resolves.toBeNull();
+    await expect(findListById(userId, missingId)).resolves.toBeNull();
     await expect(
-      updateListName(missingId, { name: 'Renamed' })
+      updateListName(userId, missingId, { name: 'Renamed' })
     ).resolves.toBeNull();
-    await expect(deleteList(missingId)).resolves.toBeNull();
+    await expect(deleteList(userId, missingId)).resolves.toBeNull();
   });
 
   it('updates a list name', async () => {
     const list = await createList();
 
-    const updatedList = await updateListName(list._id, { name: 'Work' });
+    const updatedList = await updateListName(userId, list._id, {
+      name: 'Work',
+    });
 
     expect(updatedList.name).toBe('Work');
-    expect((await findListById(list._id)).name).toBe('Work');
+    expect((await findListById(userId, list._id)).name).toBe('Work');
   });
 
   it('deletes a list and its tasks', async () => {
     const list = await createList();
     await createTask(list._id);
 
-    const deletedList = await deleteList(list._id);
+    const deletedList = await deleteList(userId, list._id);
 
     expect(deletedList._id.toString()).toBe(list._id.toString());
-    await expect(findListById(list._id)).resolves.toBeNull();
+    await expect(findListById(userId, list._id)).resolves.toBeNull();
     expect(await Task.countDocuments({ listId: list._id })).toBe(0);
   });
 });
@@ -139,20 +145,20 @@ describe('Task model and services with MongoDB', () => {
     await createTask(list._id, { name: 'Second', position: 2 });
     await createTask(list._id, { name: 'First', position: 1 });
 
-    await expect(getTasks()).resolves.toEqual(
+    await expect(getTasks(userId)).resolves.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: 'First' }),
         expect.objectContaining({ name: 'Second' }),
       ])
     );
-    await expect(getTasks()).resolves.toMatchObject([
+    await expect(getTasks(userId)).resolves.toMatchObject([
       { name: 'First' },
       { name: 'Second' },
     ]);
-    await expect(findTaskByName('First')).resolves.toMatchObject([
+    await expect(findTaskByName(userId, 'First')).resolves.toMatchObject([
       { name: 'First' },
     ]);
-    await expect(getTasks('Second')).resolves.toMatchObject([
+    await expect(getTasks(userId, 'Second')).resolves.toMatchObject([
       { name: 'Second' },
     ]);
   });
@@ -161,11 +167,11 @@ describe('Task model and services with MongoDB', () => {
     const list = await createList();
     const task = await createTask(list._id);
 
-    await expect(findTaskById(task._id)).resolves.toMatchObject({
+    await expect(findTaskById(userId, task._id)).resolves.toMatchObject({
       name: 'Homework',
     });
     await expect(
-      findTaskById(new mongoose.Types.ObjectId())
+      findTaskById(userId, new mongoose.Types.ObjectId())
     ).resolves.toBeNull();
   });
 
@@ -173,7 +179,7 @@ describe('Task model and services with MongoDB', () => {
     const list = await createList();
     const task = await createTask(list._id, { notes: 'Original notes' });
 
-    const updatedTask = await updateTask(task._id, {
+    const updatedTask = await updateTask(userId, task._id, {
       name: 'Project',
       notes: 'Updated notes',
     });
@@ -182,7 +188,7 @@ describe('Task model and services with MongoDB', () => {
     expect(updatedTask.notes).toBe('Updated notes');
     expect(updatedTask.listId.toString()).toBe(list._id.toString());
     await expect(
-      updateTask(new mongoose.Types.ObjectId(), { name: 'Missing' })
+      updateTask(userId, new mongoose.Types.ObjectId(), { name: 'Missing' })
     ).resolves.toBeNull();
   });
 
@@ -191,14 +197,18 @@ describe('Task model and services with MongoDB', () => {
     const task = await createTask(list._id);
     const deadline = new Date('2030-01-02T03:04:00.000Z');
 
-    await expect(updateDeadline(task._id, deadline)).resolves.toMatchObject({
+    await expect(
+      updateDeadline(userId, task._id, deadline)
+    ).resolves.toMatchObject({
       deadline,
     });
-    await expect(updateDeadline(task._id, null)).resolves.toMatchObject({
-      deadline: null,
-    });
+    await expect(updateDeadline(userId, task._id, null)).resolves.toMatchObject(
+      {
+        deadline: null,
+      }
+    );
     await expect(
-      updateDeadline(new mongoose.Types.ObjectId(), deadline)
+      updateDeadline(userId, new mongoose.Types.ObjectId(), deadline)
     ).resolves.toBeNull();
   });
 
@@ -208,21 +218,21 @@ describe('Task model and services with MongoDB', () => {
       deadline: new Date('2030-01-02T03:04:00.000Z'),
     });
 
-    const archivedTask = await archiveTask(task._id);
+    const archivedTask = await archiveTask(userId, task._id);
     expect(archivedTask.archived).toBe(true);
     expect(archivedTask.deadline).toBeNull();
-    await expect(getArchivedTasks()).resolves.toMatchObject([
+    await expect(getArchivedTasks(userId)).resolves.toMatchObject([
       { _id: task._id, archived: true },
     ]);
 
-    const restoredTask = await restoreArchivedTask(task._id);
+    const restoredTask = await restoreArchivedTask(userId, task._id);
     expect(restoredTask.archived).toBe(false);
-    await expect(getArchivedTasks()).resolves.toHaveLength(0);
+    await expect(getArchivedTasks(userId)).resolves.toHaveLength(0);
     await expect(
-      archiveTask(new mongoose.Types.ObjectId())
+      archiveTask(userId, new mongoose.Types.ObjectId())
     ).resolves.toBeNull();
     await expect(
-      restoreArchivedTask(new mongoose.Types.ObjectId())
+      restoreArchivedTask(userId, new mongoose.Types.ObjectId())
     ).resolves.toBeNull();
   });
 
@@ -232,19 +242,21 @@ describe('Task model and services with MongoDB', () => {
       deadline: new Date('2030-01-02T03:04:00.000Z'),
     });
 
-    const deletedTask = await deleteTask(task._id);
+    const deletedTask = await deleteTask(userId, task._id);
     expect(deletedTask.deleted).toBe(true);
     expect(deletedTask.deadline).toBeNull();
-    await expect(getDeletedTasks()).resolves.toMatchObject([
+    await expect(getDeletedTasks(userId)).resolves.toMatchObject([
       { _id: task._id, deleted: true },
     ]);
 
-    const restoredTask = await restoreDeletedTask(task._id);
+    const restoredTask = await restoreDeletedTask(userId, task._id);
     expect(restoredTask.deleted).toBe(false);
-    await expect(getDeletedTasks()).resolves.toHaveLength(0);
-    await expect(deleteTask(new mongoose.Types.ObjectId())).resolves.toBeNull();
+    await expect(getDeletedTasks(userId)).resolves.toHaveLength(0);
     await expect(
-      restoreDeletedTask(new mongoose.Types.ObjectId())
+      deleteTask(userId, new mongoose.Types.ObjectId())
+    ).resolves.toBeNull();
+    await expect(
+      restoreDeletedTask(userId, new mongoose.Types.ObjectId())
     ).resolves.toBeNull();
   });
 
@@ -253,10 +265,12 @@ describe('Task model and services with MongoDB', () => {
     const deletedTask = await createTask(list._id, { deleted: true });
     const activeTask = await createTask(list._id, { name: 'Active' });
 
-    await expect(permanentlyDeleteTask(deletedTask._id)).resolves.toMatchObject(
-      { name: 'Homework' }
-    );
-    await expect(permanentlyDeleteTask(activeTask._id)).resolves.toBeNull();
+    await expect(
+      permanentlyDeleteTask(userId, deletedTask._id)
+    ).resolves.toMatchObject({ name: 'Homework' });
+    await expect(
+      permanentlyDeleteTask(userId, activeTask._id)
+    ).resolves.toBeNull();
     expect(await Task.countDocuments()).toBe(1);
   });
 
@@ -265,10 +279,13 @@ describe('Task model and services with MongoDB', () => {
     const first = await createTask(list._id, { name: 'First', position: 0 });
     const second = await createTask(list._id, { name: 'Second', position: 1 });
 
-    const reordered = await reorderTasks(list._id, [second._id, first._id]);
+    const reordered = await reorderTasks(userId, list._id, [
+      second._id,
+      first._id,
+    ]);
 
     expect(reordered.map((task) => task.name)).toEqual(['Second', 'First']);
-    await expect(reorderTasks(list._id, [first._id])).rejects.toThrow(
+    await expect(reorderTasks(userId, list._id, [first._id])).rejects.toThrow(
       'Task IDs must represent every task in the list exactly once.'
     );
   });
@@ -278,11 +295,11 @@ describe('Task model and services with MongoDB', () => {
     const targetList = await createList('Target');
     const task = await createTask(sourceList._id);
 
-    const movedTask = await updateTaskListId(task._id, targetList._id);
+    const movedTask = await updateTaskListId(userId, task._id, targetList._id);
 
     expect(movedTask.listId.toString()).toBe(targetList._id.toString());
     await expect(
-      updateTaskListId(new mongoose.Types.ObjectId(), targetList._id)
+      updateTaskListId(userId, new mongoose.Types.ObjectId(), targetList._id)
     ).resolves.toBeNull();
   });
 });
