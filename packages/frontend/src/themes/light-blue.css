@@ -371,7 +371,7 @@
   --task-completed-background: #ffffff;
   --task-completed-text-color: #003366;
   --task-completed-button-hover-color: #003366;
-  --task-completed-button-is-completed-border-color: #005a9c;
+  --task-completed-button-is-completed-border-color: #bccbd3;
   --task-completed-button-is-completed-background: #bccbd3;
 
   --task-completed-button-outline-focus: 2px solid #005a9c;
