@@ -155,6 +155,17 @@
   --bulk-select-actions-background: #e3efe9;
   --bulk-select-count-text-color: #2f463f;
 
+  --bulk-toggle-button-border-color: 1px solid #4f6f64;
+  --bulk-toggle-button-background: #f4f8f6;
+  --bulk-toggle-button-text-color: #2f463f;
+
+  --bulk-toggle-button-border-color-hover: #2f463f;
+
+  --bulk-toggle-button-border-color-pressed: #4f6f64;
+  --bulk-toggle-button-background-pressed: #4f6f64;
+  --bulk-toggle-button-text-color-pressed: #ffffff;
+  --bulk-toggle-button-outline-focus: 2px solid #4f6f64;
+
   /* MAIN SECTION THEME: MOVE TASK */
   --move-task-popup-background: #ffffff;
   --move-task-popup-box-shadow: 0 8px 32px rgb(47 70 63 / 20%);
@@ -371,4 +382,14 @@
 
   --settings-button-text-color: #4f6f64;
   --settings-button-outline-focus-visible: 2px solid #a15c00;
+
+  /* TASK COMPLETE CIRCLE THEME*/
+  --task-completed-border-color: 2px solid #4f6f64;
+  --task-completed-background: #ffffff;
+  --task-completed-text-color: #2f463f;
+  --task-completed-button-hover-color: #2f463f;
+  --task-completed-button-is-completed-border-color: #cfe3da;
+  --task-completed-button-is-completed-background: #cfe3da;
+
+  --task-completed-button-outline-focus: 2px solid #4f6f64;
 }
