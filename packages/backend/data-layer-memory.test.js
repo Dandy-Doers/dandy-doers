@@ -26,7 +26,6 @@ import {
   getArchivedTasks,
   getDeletedTasks,
   getTasks,
-  moveTasks,
   permanentlyDeleteTask,
   reorderTasks,
   restoreArchivedTask,
@@ -329,5 +328,24 @@ describe('User model with MongoDB', () => {
     await expect(
       User.create({ username: 'dandy', hashedPassword: 'second-hash' })
     ).rejects.toMatchObject({ code: 11000 });
+  });
+
+  describe('Users cant access other users data', () => {
+    it('only returns lists owned by user', async () => {
+      const list = await createList('School');
+      await createList('Work', otherUserId);
+      const lists = await getLists(userId);
+
+      expect(lists).toHaveLength(1);
+      expect(lists[0]._id.toString()).toBe(list._id.toString());
+    });
+
+    it('does not delete another user list or its tasks', async () => {
+      const list = await createList('School', otherUserId);
+      await createTask(list._id, {}, otherUserId);
+
+      expect(await deleteList(userId, list._id)).toBeNull();
+      expect(await getTasks(otherUserId)).toHaveLength(1);
+    });
   });
 });
