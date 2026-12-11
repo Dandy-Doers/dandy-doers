@@ -1,3 +1,7 @@
+[![CI Testing](https://github.com/Dandy-Doers/dandy-doers/actions/workflows/ci-workflow.yml/badge.svg)](https://github.com/Dandy-Doers/dandy-doers/actions/workflows/ci-workflow.yml)
+
+[![Build and deploy Node.js app to Azure Web App - dandy-doers](https://github.com/Dandy-Doers/dandy-doers/actions/workflows/main_dandy-doers.yml/badge.svg)](https://github.com/Dandy-Doers/dandy-doers/actions/workflows/main_dandy-doers.yml)
+
 # Dandy Doers
 
 _Be a Dandy Doer and stay organized with Dandy Doer To-Do Lists!_
