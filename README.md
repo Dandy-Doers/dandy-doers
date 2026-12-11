@@ -37,18 +37,27 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 - Frontend: React and Vite
 - Backend: Node.js and Express
 - Database: MongoDB
-- Deployment: Vercel
+- Deployment: Vercel and Azure Web App
 - Testing: Vitest (frontend) and Jest (backend)
 - Formatting and linting: Prettier and ESLint
 
 ## CI/CD
 
-- Frontend Deployment: https://dandy-doers-frontend.vercel.app/
-- Backend Deployment: https://dandy-doers-backend.vercel.app/
+GitHub Actions runs two workflows:
+
+- **CI Testing** runs on pushes to `main` and pull requests targeting `main`. It installs dependencies with `npm ci`, runs `npm run lint`, and builds the frontend. It does not run the test suites.
+- **Build and deploy Node.js app to Azure Web App - dandy-doers** runs on pushes to `main` and can also be started manually. It installs dependencies, builds, runs tests, and deploys the artifact to the Azure Web App `dandy-doers`. The workflow uses Azure credentials stored as GitHub Actions secrets.
+
+The project has these deployed Vercel URLs:
+
+- Frontend: https://dandy-doers-frontend.vercel.app/
+- Backend: https://dandy-doers-backend.vercel.app/
+
+The frontend uses `VITE_API_URL` as its backend URL. Set it in the frontend's Vercel project environment variables to the backend deployment URL; locally, it defaults to `http://localhost:8000`.
 
 ## Dev Setup
 
-1. Install dependencies from the repository root:
+1. Install Node.js 24 and npm, then install dependencies from the repository root:
 
    ```sh
    npm install
@@ -77,11 +86,18 @@ Run the test suites:
 npm test
 ```
 
-Correct and check code style and formatting:
+For coverage, run:
 
 ```sh
-npm run lint
+npm test:coverage-frontend
+npm test:coverage-backend
+```
+
+Format files and check code style:
+
+```sh
 npm run format
+npm run lint
 ```
 
 Follow the [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html) for code conventions.
@@ -89,3 +105,5 @@ Follow the [Google JavaScript Style Guide](https://google.github.io/styleguide/j
 ## Documentation
 
 Project tasks, progress, ideas, and planning are tracked in our [FigJam board](https://www.figma.com/board/JvA38iv8Gwq7yqDvcRrC1z/CSC3100?node-id=0-1&t=tI2XQA8jwAh9EDha-1).
+
+See [TECH-SPEC.md](TECH-SPEC.md) for the project's technical specifications.
