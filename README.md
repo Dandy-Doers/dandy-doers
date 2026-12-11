@@ -86,6 +86,12 @@ Run the test suites:
 npm test
 ```
 
+For end-to-end tests run:
+
+```sh
+npm run cy:run
+```
+
 For coverage, run:
 
 ```sh

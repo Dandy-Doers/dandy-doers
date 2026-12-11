@@ -19,6 +19,7 @@
   },
   "scripts": {
     "test": "npm run test-frontend && npm run test-backend",
+    "cy:run": "cypress run",
     "dev": "npm run dev --workspace=frontend",
     "build": "npm run build --workspace=frontend",
     "dev-frontend": "npm run dev --workspace=frontend",
@@ -53,8 +54,12 @@
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "cypress": "^16.5.1",
     "husky": "^9.1.7",
     "jsonwebtoken": "^9.0.3",
     "lint-staged": "^17.5.1"
+  },
+  "allowScripts": {
+    "cypress@16.5.1": true
   }
 }
