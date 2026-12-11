@@ -257,7 +257,15 @@ function TableBody(props) {
                 />
               );
             } else {
-              return row.name;
+              return (
+                <span
+                  className={`strikethrough ${
+                    row.completed ? 'is-completed' : ''
+                  }`}
+                >
+                  {row.name}
+                </span>
+              );
             }
           })()}
           <DeadlineCountdown
