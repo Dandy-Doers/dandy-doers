@@ -19,7 +19,6 @@
   },
   "scripts": {
     "test": "npm run test-frontend && npm run test-backend",
-    "cy:open": "cypress open",
     "cy:run": "cypress run",
     "dev": "npm run dev --workspace=frontend",
     "build": "npm run build --workspace=frontend",
