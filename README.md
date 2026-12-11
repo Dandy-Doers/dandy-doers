@@ -2,6 +2,9 @@
 
 _Be a Dandy Doer and stay organized with Dandy Doer To-Do Lists!_
 
+Deployed Project: (https://dandy-doers-frontend.vercel.app/)
+Sprint Board: [FigJam](https://www.figma.com/board/JvA38iv8Gwq7yqDvcRrC1z/CSC3100?node-id=0-1&t=JVy54PbLG9fA9PVl-1)
+
 ## Overview
 
 Dandy Doers is a web-based to-do list application for college students. It brings everyday tasks together in one place, with tools to create lists, find tasks, and manage completed or unwanted items.
@@ -39,7 +42,7 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 
 ## General User Access
 
-1. Go to this link in your browser: [Link text](https://dandy-doers-frontend.vercel.app/)
+1. Go to this link in your browser: [Dandy Doer](https://dandy-doers-frontend.vercel.app/)
 
 2. Login using previously used credentials, or sign up with new ones
 
