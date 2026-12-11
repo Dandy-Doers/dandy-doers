@@ -86,6 +86,13 @@ Run the test suites:
 npm test
 ```
 
+For end-to-end tests run:
+
+```sh
+npm run cy:open  # Cypress's interactive test runner
+npm run cy:run   # run specs from the command line
+```
+
 For coverage, run:
 
 ```sh
