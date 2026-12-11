@@ -2,7 +2,7 @@
 
 _Be a Dandy Doer and stay organized with Dandy Doer To-Do Lists!_
 
-Deployed Project: (https://dandy-doers-frontend.vercel.app/)
+General User Project Access Here: (https://dandy-doers-frontend.vercel.app/)
 
 Sprint Board: [FigJam](https://www.figma.com/board/JvA38iv8Gwq7yqDvcRrC1z/CSC3100?node-id=0-1&t=JVy54PbLG9fA9PVl-1)
 
@@ -41,13 +41,10 @@ College students juggle assignments, deadlines, and study tasks. Dandy Doers off
 - Testing: Vitest (frontend) and Jest (backend)
 - Formatting and linting: Prettier and ESLint
 
-## General User Access
+## CI/CD
 
-1. Go to this link in your browser: [Dandy Doer](https://dandy-doers-frontend.vercel.app/)
-
-2. Login using previously used credentials, or sign up with new ones
-
-3. Start Doing!
+- Frontend Deployment: (https://dandy-doers-frontend.vercel.app/)
+- Backend Deployment: (https://dandy-doers-backend.vercel.app/)
 
 ## Dev Setup
 
