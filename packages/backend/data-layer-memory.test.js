@@ -330,7 +330,7 @@ describe('User model with MongoDB', () => {
 
       const user = await User.findOne({ username: 'new-user' });
       const [list] = await List.find({
-        name: 'Template List',
+        name: 'Welcome to Dandy Doer!',
         userId: user._id,
       });
       const tasks = await Task.find({
@@ -343,11 +343,14 @@ describe('User model with MongoDB', () => {
         token: expect.any(String),
       });
       expect(tasks.map((task) => task.name)).toEqual([
-        'Task 1',
-        'Task 2',
-        'Task 3',
+        'Click the circle to complete a task', 
+                'Click the pencil icon to add notes, a deadline, or tags',
+                 'Archive a task with the box icon, or delete it with the x',
+                'Drag a task to reorder it',
+              'Try clicking the gear icon for a different color theme',
+            "Delete this list with the trash icon when you're ready, or change it to be your own",
       ]);
-      expect(tasks.map((task) => task.position)).toEqual([0, 1, 2]);
+      expect(tasks.map((task) => task.position)).toEqual([0, 1, 2, 3, 4, 5]);
     } finally {
       if (previousTokenSecret === undefined) {
         delete process.env.TOKEN_SECRET;
