@@ -3,6 +3,7 @@
 _Be a Dandy Doer and stay organized with Dandy Doer To-Do Lists!_
 
 Deployed Project: (https://dandy-doers-frontend.vercel.app/)
+
 Sprint Board: [FigJam](https://www.figma.com/board/JvA38iv8Gwq7yqDvcRrC1z/CSC3100?node-id=0-1&t=JVy54PbLG9fA9PVl-1)
 
 ## Overview
