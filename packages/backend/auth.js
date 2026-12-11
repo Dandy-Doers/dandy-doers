@@ -1,5 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { addList } from './list-services.js';
+import { addTask } from './task-services.js';
 import User from './user.js';
 
 function generateAccessToken(user) {
@@ -40,6 +42,15 @@ export function registerUser(req, res) {
         .genSalt(10)
         .then((salt) => bcrypt.hash(pwd, salt))
         .then((hashedPassword) => new User({ username, hashedPassword }).save())
+        .then((user) =>
+          addList(user._id, { name: 'Template List' }).then((list) =>
+            Promise.all(
+              ['Task 1', 'Task 2', 'Task 3'].map((name, position) =>
+                addTask(user._id, { name, listId: list._id, position })
+              )
+            ).then(() => user)
+          )
+        )
         .then((user) => generateAccessToken(user))
         .then((token) => res.status(201).send({ token: token }));
     })

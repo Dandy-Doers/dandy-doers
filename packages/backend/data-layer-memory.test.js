@@ -5,9 +5,11 @@ import {
   describe,
   expect,
   it,
+  jest,
 } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { registerUser } from './auth.js';
 import List from './list.js';
 import {
   addList,
@@ -304,6 +306,57 @@ describe('Task model and services with MongoDB', () => {
 });
 
 describe('User model with MongoDB', () => {
+  it('creates a template list and starter tasks for a new user', async () => {
+    const previousTokenSecret = process.env.TOKEN_SECRET;
+    process.env.TOKEN_SECRET = 'test-token-secret';
+    let resolveResponse;
+    const responseSent = new Promise((resolve) => {
+      resolveResponse = resolve;
+    });
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      send: jest.fn((payload) => {
+        resolveResponse(payload);
+        return response;
+      }),
+    };
+
+    try {
+      registerUser(
+        { body: { username: 'new-user', pwd: 'password' } },
+        response
+      );
+      await responseSent;
+
+      const user = await User.findOne({ username: 'new-user' });
+      const [list] = await List.find({
+        name: 'Template List',
+        userId: user._id,
+      });
+      const tasks = await Task.find({
+        listId: list._id,
+        userId: user._id,
+      }).sort({ position: 1 });
+
+      expect(response.status).toHaveBeenCalledWith(201);
+      expect(response.send).toHaveBeenCalledWith({
+        token: expect.any(String),
+      });
+      expect(tasks.map((task) => task.name)).toEqual([
+        'Task 1',
+        'Task 2',
+        'Task 3',
+      ]);
+      expect(tasks.map((task) => task.position)).toEqual([0, 1, 2]);
+    } finally {
+      if (previousTokenSecret === undefined) {
+        delete process.env.TOKEN_SECRET;
+      } else {
+        process.env.TOKEN_SECRET = previousTokenSecret;
+      }
+    }
+  });
+
   it('persists users with trimmed usernames', async () => {
     const user = await User.create({
       username: '  dandy  ',
