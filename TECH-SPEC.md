@@ -128,6 +128,12 @@ The Dandy Doer use case diagram illustrates the Dandy Doer User and the Clock in
 
 ### UI Prototype
 
+File link for the screens:
+https://www.figma.com/design/sJvD8S5OIWyvyQqi0y9SR8/To-Do-List?node-id=0-1&t=6v3sz0JLnm6T0MK1-1
+
+Prototype link:
+https://www.figma.com/proto/sJvD8S5OIWyvyQqi0y9SR8/To-Do-List?node-id=0-1&t=6v3sz0JLnm6T0MK1-1
+
 ### Data Schema / Model
 
 Dandy Doer stores user accounts, task lists, and tasks in MongoDB. Each account has a unique username and a password hash. Every task list and task also stores the ID of the user who owns it, and the backend only returns or changes data that belongs to the signed-in user. Each task belongs to a list and stores its content (i.e name), position, schedule(i.e deadline), and status (archived, deleted).
