@@ -211,6 +211,16 @@ This specification covers the task and list features in the current application 
 **Risk:** Blank task or list names may result in failed requests.\
 **Mitigation:** The backend rejects blank names when creating tasks and lists. The interface also checks list names before creating or renaming lists.
 
+## Deliberation
+
+### Discussion and Open Questions
+- In what ways can our project be improved from what we have now?
+- How can we best implement accessibility features to make our product available to all?
+- Has research been done on what helps students be productive? If so, is there a way we can project it into our product? 
+- What aesthetic changes can we make to our product to make it more appealing to our audience? 
+- Would adding more expansive features (like the pomodoro timer) make our product more or less appealing to our audience? 
+- How can we improve authentication and security measures of our project? 
+
 ## Appendices
 
 ### Coverage
