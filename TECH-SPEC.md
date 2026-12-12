@@ -34,6 +34,15 @@ Dandy Doers, the to-do list app, was developed to address several potential prob
 
 These trade-offs shaped our team’s goals of customizability and convenience. We chose a web application so users could refer back to their tasks wherever they have browser access. Our goal is to let users keep a task in one place even when they want to organize or view it in different ways (i.e., upcoming dashboard or list view).
 
+## User Personas
+1. User Persona: Jasmine, Materials Engineering student
+
+Jasmine is a 21 year old student who is taking a full 20 credit course load while also working on a research project and participating in a club. In her free time she loves playing soccer and video games. She spends most of her days going between her classes, office hours, and research lab so she rarely has the time to sit down and properly organize her week. Since she already has such a hectic schedule, she doesn’t have the time or patience to learn a software that is super complex and takes time to start using. So she wants something she can easily open in a browser between classes, add or delete a task easily, and trust that everything will be there later. Her largest sources of annoyance are forgetting important deadlines and leaving her planner on her desk back home when she needs it the most. She wants one clear thing that shows her what’s due soon, lets her make different lists for different classes and commitments, and works on a browser so she doesn't have to carry extra weight like paper planners around.   
+
+2. User Persona: Mia Williams, Computer Science Professor
+
+Mia is a 42 year old computer science professor and researcher who is also a mother to a ten year old and an eight year old. On Mondays, Wednesdays, and Fridays, she teaches three different computer science classes from 8am to 2pm, and on Tuesdays, Thursdays, and Saturdays, she works on AI research and manages grad students in her lab from 9am to 1pm. From 3am to 7pm on weekdays, she picks her kids up from school and takes them to sports practices, and she sometimes makes dinner when her husband's work runs late. With all of these responsibilities, it is difficult for her to keep track of everything at once, especially since her schedule requires changes and flexibility. Her largest source of annoyance is missing things because she has too much going on and forgets. She wants one platform that holds all of her tasks, lets her make different lists for school, research, and family, and helps her stay on top of every responsibility.
+
 ## Stories/Requirement Details
 
 ### Product Requirements
