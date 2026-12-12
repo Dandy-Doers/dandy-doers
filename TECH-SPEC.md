@@ -94,9 +94,23 @@ These are functionalities that we chose to exclude from our project deliverable.
 
 ## Future Goals
 
+- Text to speech (accessibility)
+- Create subtasks under tasks
+- Task sorting
+- Additional aesthetic things (fonts, text color, bold/italics, etc)
+
 ## Design
 
 ### Tech Stack
+
+**Frontend:** React, Vite\
+**Backend:** Node.js, Express\
+**Database:** MongoDB\
+**Login:** JWT, bcrypt\
+**Testing:** Jest, Mockingoose, Cypress\
+**Formatting:** Prettier, ESLint\
+**Deployment:** Vercel\
+**Codebase:** Github
 
 ### Design Diagrams
 
